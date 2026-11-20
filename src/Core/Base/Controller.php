@@ -313,6 +313,11 @@ class Controller
 
     public function logoutUrl(): string
     {
+        $pluginLogoutUrl = \FSFramework\Core\Plugins::pluginLogoutUrl();
+        if ($pluginLogoutUrl !== null) {
+            return $pluginLogoutUrl;
+        }
+
         $fallback = $this->url() . '&logout=TRUE';
 
         try {

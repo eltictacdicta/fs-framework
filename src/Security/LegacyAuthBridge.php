@@ -179,16 +179,26 @@ final class LegacyAuthBridge
      * (cerrar sesión en ese equipo o en todos, contraseña cambiada, usuario
      * desactivado, caducado). Se comprueba como mucho cada
      * {@see RememberMeTokens::SESSION_RECHECK} segundos para no consultar la
-     * base en cada petición.
+     * base en cada petición; un token anulado puntualmente se ve al instante
+     * por su marcador en caché ({@see RememberMeTokens::isMarkedRevoked()}).
      */
     public function isSessionRevoked(): bool
     {
         $nick = $this->resolveLegacyLogoutNick();
-        if ($nick === null || time() - (int) $this->session->get('_rm_checked_at', 0) < RememberMeTokens::SESSION_RECHECK) {
+        if ($nick === null) {
             return false;
         }
 
-        if (!RememberMeTokens::sessionAllows($nick, (string) ($this->session->get('user_logkey') ?? ''))) {
+        $token = (string) ($this->session->get('user_logkey') ?? '');
+        if (RememberMeTokens::isMarkedRevoked($token)) {
+            return true;
+        }
+
+        if (time() - (int) $this->session->get('_rm_checked_at', 0) < RememberMeTokens::SESSION_RECHECK) {
+            return false;
+        }
+
+        if (!RememberMeTokens::sessionAllows($nick, $token)) {
             return true;
         }
 

@@ -826,6 +826,11 @@ class fs_controller extends fs_app
 
     public function logoutUrl()
     {
+        $pluginLogoutUrl = \FSFramework\Core\Plugins::pluginLogoutUrl();
+        if ($pluginLogoutUrl !== null) {
+            return $pluginLogoutUrl;
+        }
+
         $fallback = $this->url() . '&logout=TRUE';
 
         if (!class_exists(self::STEALTH_MODE_CLASS)) {

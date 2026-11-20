@@ -106,6 +106,26 @@ class LegacyAuthBridgeTest extends TestCase
     }
 
     /**
+     * A token revoked elsewhere (e.g. OIDC back-channel) ends the open session
+     * on its next request, without waiting for SESSION_RECHECK.
+     */
+    public function testRevokedTokenEndsTheSessionBeforeTheRecheckInterval(): void
+    {
+        $token = 'tok-' . bin2hex(random_bytes(8));
+        $session = new Session(new MockArraySessionStorage());
+        $session->set('user_nick', 'ana');
+        $session->set('user_logkey', $token);
+        $session->set('_rm_checked_at', time());
+        $bridge = new LegacyAuthBridge($session);
+
+        $this->assertFalse($bridge->isSessionRevoked());
+
+        RememberMeTokens::revoke('ana', $token);
+
+        $this->assertTrue($bridge->isSessionRevoked());
+    }
+
+    /**
      * RMR-01: the account whose remember-me token is revoked is named by the
      * authenticated session, never by the unsigned `user` cookie. A different
      * cookie value must not override the session identity.

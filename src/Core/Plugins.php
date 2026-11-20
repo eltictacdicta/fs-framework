@@ -58,6 +58,14 @@ class Plugins
      */
     private static array $publicLoginRedirects = [];
 
+    /**
+     * Logout redirects: plugins can replace the local logout link (e.g. to also
+     * end the session at an identity provider).
+     *
+     * @var array<string, array{url: string, priority: int}>
+     */
+    private static array $logoutRedirects = [];
+
     public static function init(): void
     {
         foreach (self::enabled() as $pluginName) {
@@ -243,6 +251,56 @@ class Plugins
     }
 
     /**
+     * Register a logout URL for a plugin.
+     *
+     * The logout link of the panel points to the URL registered by the
+     * highest-priority active plugin instead of `&logout=TRUE`. The plugin's
+     * route owns the local logout (and anything else, e.g. an IdP logout).
+     *
+     * @param string $pluginName The plugin registering the URL
+     * @param string $redirectUrl Local path (e.g. '/oidc-sso/logout')
+     * @param int $priority Higher priority URLs take precedence (default: 0)
+     */
+    public static function registerLogoutRedirect(string $pluginName, string $redirectUrl, int $priority = 0): void
+    {
+        self::registerStealthRedirect($pluginName, $redirectUrl, $priority, self::$logoutRedirects);
+    }
+
+    /**
+     * Get the logout URL from the highest-priority active plugin.
+     *
+     * @return string|null The local path, or null if no plugin registered one
+     */
+    public static function getLogoutRedirect(): ?string
+    {
+        return self::pickHighestPriorityUrl(self::$logoutRedirects);
+    }
+
+    /**
+     * Logout link of a plugin with the CSRF token appended, or null if no
+     * plugin registered one. The token lets the plugin route tell a real click
+     * from a cross-site GET (logout CSRF).
+     */
+    public static function pluginLogoutUrl(): ?string
+    {
+        $path = self::getLogoutRedirect();
+        if ($path === null) {
+            return null;
+        }
+
+        $base = defined('FS_PATH') ? rtrim((string) FS_PATH, '/') : '';
+        $url = $base . '/' . ltrim($path, '/');
+
+        try {
+            $token = \FSFramework\Security\CsrfManager::generateToken();
+        } catch (\Throwable) {
+            return $url;
+        }
+
+        return $url . (str_contains($url, '?') ? '&' : '?') . 'token=' . rawurlencode($token);
+    }
+
+    /**
      * @param array<string, array{url: string, priority: int}> $target
      */
     private static function registerStealthRedirect(
@@ -349,5 +407,6 @@ class Plugins
         self::$automaticRouteLoadingDisabled = [];
         self::$stealthHomeOverrides = [];
         self::$publicLoginRedirects = [];
+        self::$logoutRedirects = [];
     }
 }
