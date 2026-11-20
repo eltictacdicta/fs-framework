@@ -1162,6 +1162,8 @@ plugins/api_base/
 
 Rutas especiales: `/`, `/health`, `/docs`, `/openapi.json`, `/plugins`
 
+`/docs`, `/openapi.json` (y `/swagger.json`) y `/plugins` responden `404` salvo que un administrador active la «documentación pública» (clave `docs_public_enabled` de `api_security_settings`, desactivada por defecto) desde `admin_api_docs`. Además, la documentación de cada plugin es opt-in (`docs_enabled_{plugin}`). Solo un administrador puede cambiar ese interruptor. El visor de `admin_api_docs` no depende de él: obtiene el spec del propio controlador (`&spec=1`), solo con sesión y acceso a esa página.
+
 ### Definir recursos en plugins consumidores
 
 ```php
