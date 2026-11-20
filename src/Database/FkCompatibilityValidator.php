@@ -113,6 +113,30 @@ final class FkCompatibilityValidator
     }
 
     /**
+     * Charset/collation que debe heredar la columna local de una FK para que
+     * MySQL acepte la restricción (ambas columnas deben coincidir; si no, errno
+     * 150). Devuelve null cuando no hay nada que heredar: no es MySQL, la FK no
+     * se puede parsear, la columna local no es de texto o la referenciada no
+     * tiene metadatos (la FK sigue su camino permisivo habitual).
+     *
+     * @return array{charset: string, collation: string}|null
+     */
+    public function referencedCollationFor(string $constraintSql, string $localColumnType): ?array
+    {
+        $parts = self::parseFkParts($constraintSql);
+        if ($parts === null || !$this->isMySqlEngine() || !$this->isCollatableType($localColumnType)) {
+            return null;
+        }
+
+        $refMeta = $this->fetchReferencedColumnMetadata($parts['refTable'], $parts['refColumn']);
+        if ($refMeta === null) {
+            return null;
+        }
+
+        return ['charset' => $refMeta['charset'], 'collation' => $refMeta['collation']];
+    }
+
+    /**
      * Extrae la columna local, la tabla referenciada y la columna referenciada
      * de una constraint FOREIGN KEY. Devuelve null si el patrón no coincide.
      *

@@ -129,6 +129,9 @@ final class SchemaComparator
     {
         $tableName = $this->quoteIdentifier($tableName);
 
+        $validatedCons = $this->validateFkConstraints($xmlCons, $xmlCols, $tableOptions);
+        $fkCollations = $this->resolveFkColumnCollations($validatedCons, $xmlCols, $tableOptions);
+
         $sql = "CREATE TABLE IF NOT EXISTS " . $tableName . " ( ";
         $i = false;
         foreach ($xmlCols as $col) {
@@ -151,6 +154,11 @@ final class SchemaComparator
 
                 $sql .= '`' . $col['nombre'] . '` ' . $xmlType;
 
+                if (isset($fkCollations[$col['nombre']])) {
+                    $sql .= ' CHARACTER SET ' . $fkCollations[$col['nombre']]['charset']
+                        . ' COLLATE ' . $fkCollations[$col['nombre']]['collation'];
+                }
+
                 if ($col['nulo'] == 'NO') {
                     $sql .= " NOT NULL";
                 } else {
@@ -169,7 +177,6 @@ final class SchemaComparator
             }
         }
 
-        $validatedCons = $this->validateFkConstraints($xmlCons, $xmlCols, $tableOptions);
         $sql .= ' ' . $this->generateTableConstraints($validatedCons) . ' )';
         $sql .= ' ' . $this->tableCharsetCollationSql($tableOptions) . ';';
 
@@ -649,6 +656,56 @@ final class SchemaComparator
             'charset' => $declared['charset'],
             'collation' => $declared['collation'],
         ];
+    }
+
+    /**
+     * Charset/collation que cada columna local de una FK debe heredar de la
+     * columna referenciada. MySQL exige que coincidan (errno 150 si no) y el
+     * default de la base de datos puede diferir del de las tablas ya existentes
+     * (p. ej. tablas utf8mb3 heredadas en un servidor con default utf8mb4).
+     *
+     * Solo aplica a las FK que realmente se van a emitir y no cuando la tabla
+     * declara su propio charset en el XML: en ese caso la columna hereda el de
+     * la tabla y validateFkConstraints() ya compara de verdad.
+     *
+     * @param array<int, array<string, mixed>> $validatedCons
+     * @param array<int, array<string, mixed>> $xmlCols
+     * @param array{charset?: ?string, collation?: ?string} $tableOptions
+     * @return array<string, array{charset: string, collation: string}> columna local => charset/collation
+     */
+    private function resolveFkColumnCollations(array $validatedCons, array $xmlCols, array $tableOptions): array
+    {
+        if (defined('FS_FOREIGN_KEYS') && !FS_FOREIGN_KEYS) {
+            return [];
+        }
+
+        if (TableCharsetOptions::fromArray($tableOptions)['charset'] !== null) {
+            return [];
+        }
+
+        $collations = [];
+        foreach ($validatedCons as $con) {
+            $consulta = (string) ($con['consulta'] ?? '');
+            $parts = FkCompatibilityValidator::parseFkParts($consulta);
+            if ($parts === null) {
+                continue;
+            }
+
+            $localCol = $this->searchInArray($xmlCols, 'nombre', $parts['localColumn']);
+            if ($localCol === null || strtolower((string) ($localCol['tipo'] ?? '')) === 'serial') {
+                continue;
+            }
+
+            $inherited = $this->fkValidator()->referencedCollationFor(
+                $consulta,
+                TypeNormalizer::convertPostgresType((string) ($localCol['tipo'] ?? ''))
+            );
+            if ($inherited !== null) {
+                $collations[$parts['localColumn']] = $inherited;
+            }
+        }
+
+        return $collations;
     }
 
     private function fkValidator(): FkCompatibilityValidator
