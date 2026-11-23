@@ -42,6 +42,9 @@ final class RememberMeTokens
     /** Cada cuánto vuelve a comprobarse el token de una sesión abierta. */
     public const SESSION_RECHECK = 60;
 
+    /** Prefijo en caché del marcador de token recién anulado. */
+    private const REVOKED_MARK = 'remember_me.revoked.';
+
     private static ?RememberMeTokenStore $store = null;
 
     /** Para tests: sustituye el almacén (null vuelve al de base de datos). */
@@ -116,8 +119,50 @@ final class RememberMeTokens
 
     public static function revokeByHash(string $nick, string $tokenHash): bool
     {
-        return $nick !== '' && $tokenHash !== ''
+        $revoked = $nick !== '' && $tokenHash !== ''
             && self::call(fn(RememberMeTokenStore $s) => $s->revoke($nick, $tokenHash), false);
+        if ($revoked) {
+            self::markRevoked($tokenHash);
+        }
+
+        return $revoked;
+    }
+
+    /**
+     * ¿Se acaba de anular este token? Lo mira la sesión abierta en CADA
+     * petición (en la caché, sin tocar la base), así un logout desde otro sitio
+     * (p. ej. el back-channel del proveedor OIDC) la echa en la siguiente
+     * petición y no tras {@see self::SESSION_RECHECK}. Pasado ese plazo la
+     * comprobación periódica contra la base ya lo detecta.
+     */
+    public static function isMarkedRevoked(string $token): bool
+    {
+        if ($token === '' || !class_exists(\FSFramework\Cache\CacheManager::class)) {
+            return false;
+        }
+
+        try {
+            return (bool) \FSFramework\Cache\CacheManager::getInstance()->getItem(self::REVOKED_MARK . self::hashOf($token), false);
+        } catch (Throwable $e) {
+            error_log('RememberMeTokens: ' . $e->getMessage());
+
+            return false;
+        }
+    }
+
+    private static function markRevoked(string $tokenHash): void
+    {
+        if (!class_exists(\FSFramework\Cache\CacheManager::class)) {
+            return;
+        }
+
+        try {
+            // Margen sobre SESSION_RECHECK: el marcador debe durar hasta que la
+            // comprobación periódica de la sesión lo vea en la base.
+            \FSFramework\Cache\CacheManager::getInstance()->set(self::REVOKED_MARK . $tokenHash, true, self::SESSION_RECHECK * 2);
+        } catch (Throwable $e) {
+            error_log('RememberMeTokens: ' . $e->getMessage());
+        }
     }
 
     /** «Cerrar sesión en todos los equipos»: las sesiones abiertas caen en su siguiente comprobación. */
