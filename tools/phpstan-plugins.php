@@ -44,6 +44,11 @@ $analysed = [
     'plugins/clientes_core/model',
     'plugins/tpvmod/lib',
     'plugins/tpvmod/Init.php',
+    'plugins/export_import_opciones/Adaptadores',
+    'plugins/export_import_opciones/Services',
+    'plugins/export_import_opciones/controller',
+    'plugins/export_import_opciones/model',
+    'plugins/export_import_opciones/Init.php',
 ];
 
 /**
