@@ -69,6 +69,24 @@ class fs_cache
         }
     }
 
+    /**
+     * PSR-6 rechaza las claves con "{}()/\@:", pero los llamadores legacy
+     * construyen claves con texto libre (p. ej. términos de búsqueda). Las
+     * claves válidas se dejan intactas; las demás se sustituyen por una versión
+     * saneada más un hash para que no colisionen.
+     *
+     * @param mixed $key
+     */
+    private static function normalize_key($key): string
+    {
+        $key = (string) $key;
+        if (!preg_match('/[{}()\/\\\\@:]/', $key)) {
+            return $key;
+        }
+
+        return preg_replace('/[{}()\/\\\\@:]/', '_', $key) . '.' . sha1($key);
+    }
+
     public function error()
     {
         return self::$error;
@@ -91,7 +109,7 @@ class fs_cache
             return false;
         }
 
-        return self::$cache_manager->set((string) $key, $object, (int) $expire);
+        return self::$cache_manager->set(self::normalize_key($key), $object, (int) $expire);
     }
 
     public function get($key)
@@ -100,7 +118,7 @@ class fs_cache
             return null;
         }
 
-        return self::$cache_manager->getItem((string) $key);
+        return self::$cache_manager->getItem(self::normalize_key($key));
     }
 
     /**
@@ -139,7 +157,7 @@ class fs_cache
             return false;
         }
 
-        return self::$cache_manager->delete((string) $key);
+        return self::$cache_manager->delete(self::normalize_key($key));
     }
 
     public function delete_multi($keys)
@@ -150,7 +168,7 @@ class fs_cache
 
         $normalized = [];
         foreach ((array) $keys as $value) {
-            $normalized[] = (string) $value;
+            $normalized[] = self::normalize_key($value);
         }
 
         return self::$cache_manager->deleteMultiple($normalized);
