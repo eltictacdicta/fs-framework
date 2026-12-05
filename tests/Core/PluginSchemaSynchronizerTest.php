@@ -28,6 +28,45 @@ final class PluginSchemaSynchronizerTest extends TestCase
         TestInitWithUpgrade::$upgradeCalled = false;
         TestInitClassPlugin::$updateCalled = false;
         TestInitUsingLegacySettings::$upgradeCalled = false;
+        TestInitFixingSchema::$log = [];
+    }
+
+    #[Test]
+    public function runsInitMigrationsAndResyncsWhenXmlSyncFails(): void
+    {
+        $pluginName = 'test_init_fixing_schema_plugin';
+        $this->registerInitClass($pluginName, TestInitFixingSchema::class);
+        mkdir($this->tempDir . '/' . $pluginName . '/model/table', 0777, true);
+
+        // Primera pasada: el comparador no puede (MySQL serial sin índice); tras Init::upgrade(), sí.
+        $sync = static function (): array {
+            TestInitFixingSchema::$log[] = 'sync';
+            $fixed = in_array('upgrade', TestInitFixingSchema::$log, true);
+
+            return ['changes' => [], 'errors' => $fixed ? [] : ['[sync-error] ADD id AUTO_INCREMENT'], 'tables' => []];
+        };
+
+        $result = (new PluginSchemaSynchronizer($sync))->synchronize($pluginName, $this->tempDir);
+
+        $this->assertTrue($result['success'], implode(', ', $result['errors']));
+        $this->assertSame([], $result['errors']);
+        $this->assertSame(['sync', 'upgrade', 'sync'], TestInitFixingSchema::$log);
+    }
+
+    #[Test]
+    public function reportsErrorsThatRemainAfterInitMigrations(): void
+    {
+        $pluginName = 'test_init_not_fixing_schema_plugin';
+        $this->registerInitClass($pluginName, TestInitFixingSchema::class);
+        mkdir($this->tempDir . '/' . $pluginName . '/model/table', 0777, true);
+
+        $sync = static fn (): array => ['changes' => [], 'errors' => ['[sync-error] persistente'], 'tables' => []];
+
+        $result = (new PluginSchemaSynchronizer($sync))->synchronize($pluginName, $this->tempDir);
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(['[sync-error] persistente'], $result['errors']);
+        $this->assertSame(['upgrade'], TestInitFixingSchema::$log);
     }
 
     #[Test]
@@ -185,6 +224,17 @@ final class TestInitWithUpgrade
     public static function upgrade(): void
     {
         self::$upgradeCalled = true;
+    }
+}
+
+final class TestInitFixingSchema
+{
+    /** @var list<string> */
+    public static array $log = [];
+
+    public static function upgrade(): void
+    {
+        self::$log[] = 'upgrade';
     }
 }
 
