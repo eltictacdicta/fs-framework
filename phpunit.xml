@@ -10,6 +10,7 @@
 >
     <extensions>
         <bootstrap class="Symfony\Bridge\PhpUnit\SymfonyExtension"/>
+        <bootstrap class="Tests\Support\RequestStaticsResetExtension"/>
     </extensions>
 
     <testsuites>
