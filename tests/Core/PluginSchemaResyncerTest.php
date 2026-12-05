@@ -74,6 +74,22 @@ final class PluginSchemaResyncerTest extends TestCase
         $this->assertSame(['pre_existing'], $GLOBALS['plugins']);
     }
 
+    public function testResyncInstalledWithNamesSkipsOtherInstalledPlugins(): void
+    {
+        $manager = $this->fakeManager(['A', 'B', 'C']);
+
+        $result = PluginSchemaResyncer::resyncInstalled(
+            $manager,
+            null,
+            $this->requirements([]),
+            $this->installed(['A', 'B', 'C']),
+            ['A']
+        );
+
+        $this->assertTrue($result['success']);
+        $this->assertSame(['A'], $manager->calls);
+    }
+
     public function testResyncInstalledCapturesFailedPlugin(): void
     {
         $GLOBALS['plugins'] = ['pre_existing'];

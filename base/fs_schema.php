@@ -732,6 +732,56 @@ class fs_schema
     }
 
     /**
+     * Lo que syncPluginTables() cambiaría en las tablas de un directorio, sin ejecutar nada.
+     *
+     * @return list<array{tabla: string, mensaje: string, sql: string}>
+     */
+    public static function pendingTableChanges(string $tableDir): array
+    {
+        $pending = [];
+        $db = self::getDb();
+        foreach (glob($tableDir . '/*.xml') ?: [] as $xmlFile) {
+            $tableName = pathinfo($xmlFile, PATHINFO_FILENAME);
+            $xml = simplexml_load_file($xmlFile);
+            if ($xml === false) {
+                $pending[] = ['tabla' => $tableName, 'mensaje' => 'XML no válido: ' . basename($xmlFile), 'sql' => ''];
+                continue;
+            }
+            if (!self::tableExists($tableName)) {
+                $pending[] = ['tabla' => $tableName, 'mensaje' => 'Falta la tabla', 'sql' => ''];
+                continue;
+            }
+
+            $cols = [];
+            foreach ($xml->columna ?? [] as $col) {
+                $cols[] = [
+                    'nombre' => (string) $col->nombre,
+                    'tipo' => (string) $col->tipo,
+                    'nulo' => isset($col->nulo) ? (string) $col->nulo : 'YES',
+                    'defecto' => isset($col->defecto) ? (string) $col->defecto : null,
+                ];
+            }
+            $sql = (string) $db->compare_columns($tableName, $cols, $db->get_columns($tableName));
+            if ($sql !== '') {
+                $pending[] = ['tabla' => $tableName, 'mensaje' => 'Columnas distintas del XML', 'sql' => $sql];
+            }
+
+            $cons = [];
+            foreach ($xml->restriccion ?? [] as $rest) {
+                $cons[] = ['nombre' => (string) $rest->nombre, 'consulta' => (string) $rest->consulta];
+            }
+            if ($cons !== []) {
+                $sql = (string) $db->compare_constraints($tableName, $cons, $db->get_constraints($tableName));
+                if ($sql !== '') {
+                    $pending[] = ['tabla' => $tableName, 'mensaje' => 'Restricciones distintas del XML', 'sql' => $sql];
+                }
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
      * @param array{changes: list<string>, errors: list<string>, tables: list<string>} $result
      */
     private static function collectSyncTableChanges(string $tableName, string $xmlFile, array &$result): void
