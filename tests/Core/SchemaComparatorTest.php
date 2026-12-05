@@ -119,6 +119,23 @@ class SchemaComparatorTest extends TestCase
         $this->assertSame('', $sql);
     }
 
+    public function testCompareColumnsConvergesMariaDbCurtimeDefault(): void
+    {
+        // MariaDB reports a TIME column's CURRENT_TIME default as `curtime()`.
+        $comparator = new SchemaComparator($this->createSchemaDb());
+        $sql = $comparator->compareColumns(
+            'albaranescli',
+            [
+                ['nombre' => 'hora', 'tipo' => 'time without time zone', 'nulo' => 'YES', 'defecto' => 'now()'],
+            ],
+            [
+                ['name' => 'hora', 'type' => 'time', 'default' => 'curtime()', 'is_nullable' => 'YES', 'extra' => ''],
+            ]
+        );
+
+        $this->assertSame('', $sql);
+    }
+
     public function testCompareColumnsConvergesEmptyStringDefault(): void
     {
         $comparator = new SchemaComparator($this->createSchemaDb());
