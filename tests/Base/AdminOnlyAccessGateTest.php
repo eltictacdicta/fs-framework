@@ -205,8 +205,10 @@ final class AdminOnlyAccessGateTest extends TestCase
      * fs_pages row was consulted at all.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function nonAdminIsDeniedAnAdminOnlyPageEvenWhenTheMenuGrantsIt(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = $this->user(admin: false, grants: ['admin_users' => true]);
         $controller = (new AdminOnlyGateFixtureController())->withUser($user)->withPage('admin_users');
 
@@ -217,8 +219,10 @@ final class AdminOnlyAccessGateTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function adminIsAllowedAnAdminOnlyPage(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = $this->user(admin: true, grants: []);
         $controller = (new AdminOnlyGateFixtureController())->withUser($user)->withPage('admin_users');
 
@@ -230,8 +234,10 @@ final class AdminOnlyAccessGateTest extends TestCase
      * the attribute check does not over-block.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function ordinaryPageFallsThroughToTheMenu(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $granted = $this->user(admin: false, grants: ['ventas' => true]);
         $denied = $this->user(admin: false, grants: []);
 
@@ -244,16 +250,20 @@ final class AdminOnlyAccessGateTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function selfServicePageIsOpenToAnyUserWithoutAGrant(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = $this->user(admin: false, grants: []);
 
         self::assertTrue((new SelfServiceGateFixtureController())->withUser($user)->withPage('user_sessions')->evaluate());
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function adminOnlyWinsOverSelfService(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = $this->user(admin: false, grants: []);
 
         self::assertFalse((new AdminOnlyAndSelfServiceGateFixtureController())->withUser($user)->withPage('x')->evaluate());

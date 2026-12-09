@@ -37,8 +37,10 @@ final class FsLoginPasswordVerificationTest extends TestCase
         parent::tearDown();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserDoesNotRehashAlignedArgon2idHash(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';
@@ -82,8 +84,10 @@ final class FsLoginPasswordVerificationTest extends TestCase
         $this->assertSame(1, $user->saveCalls);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserRehashesLegacyBcryptHashBeforeCompletingLogin(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';
@@ -128,16 +132,20 @@ final class FsLoginPasswordVerificationTest extends TestCase
         $this->assertStringStartsWith('$argon2id$', $user->password);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserUsesGenericErrorForUnknownUser(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $result = $this->invokeLogInUser(null, 'Secret123', 'missing-user');
 
         $this->assertFalse($result['result']);
         $this->assertSame([LoginThrottle::GENERIC_ERROR], $result['logger']->errors);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserUsesGenericErrorForWrongPassword(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';
@@ -175,8 +183,10 @@ final class FsLoginPasswordVerificationTest extends TestCase
         $this->assertSame([LoginThrottle::GENERIC_ERROR], $result['logger']->errors);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserMigratesLegacySha1WithoutPlugin(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';
@@ -220,8 +230,10 @@ final class FsLoginPasswordVerificationTest extends TestCase
         $this->assertStringStartsWith('$argon2id$', $user->password);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserMigratesLegacyMd5WithoutPlugin(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';
@@ -265,8 +277,10 @@ final class FsLoginPasswordVerificationTest extends TestCase
         $this->assertStringStartsWith('$argon2id$', $user->password);
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogInUserRejectsWrongLegacySha1WithoutMigration(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() {
             public string $nick = 'demo';
             public string $email = 'demo@example.com';

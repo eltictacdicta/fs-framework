@@ -128,8 +128,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * counted).
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function sixAnonymousEmptyResetPostsDoNotLockOutAuthentication(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         for ($i = 0; $i < 6; $i++) {
             $this->driveResetRequest($this->resetRequest([
                 'nick_or_email' => '',
@@ -173,8 +175,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * consequence.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function exhaustingTheResetQuotaLeavesAuthenticationAlone(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $this->fillBucket('password_reset');
 
         $this->assertTrue((new \fs_ip_filter('password_reset'))->is_banned(self::CLIENT_IP));
@@ -187,8 +191,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * authentication construction site keeps the default one.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function theResetControllerOwnsItsBucket(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $this->driveResetRequest($this->resetRequest([
             'nick_or_email' => 'nobody@example.test',
             CsrfManager::FIELD_NAME => CsrfManager::generateToken(),
@@ -285,8 +291,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * reset bucket.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function aRealResetAttemptCountsOnceInItsOwnBucket(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $controller = $this->driveResetRequest(
             $this->resetRequest([
                 'nick_or_email' => 'nobody@example.test',
@@ -363,8 +371,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * LTI-04 scenario 3: a valid token preserves today's behaviour.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function aValidTokenPreservesTodaysBehaviour(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $controller = $this->driveResetRequest(
             $this->resetRequest([
                 'nick_or_email' => 'nobody@example.test',
@@ -409,8 +419,10 @@ final class PasswordResetThrottleIsolationTest extends TestCase
      * validation, now in the reset bucket.
      */
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function aFailedResetTokenValidationCountsInTheResetBucket(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $this->driveResetRequest(
             $this->resetPost($this->completionFields()),
             $this->signedResetUrl(),
