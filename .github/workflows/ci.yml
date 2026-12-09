@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: PHP lint (${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          tools: none
+
+      - name: Lint core sources
+        run: |
+          find base controller model src tests config index.php api.php cron.php install.php updater.php maintenance.php \
+            -name '*.php' -print0 | xargs -0 -n1 -P4 php -l -d display_errors=1 > /dev/null
+
+  tests:
+    name: PHPUnit (${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.3']
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, mysqli, pgsql, zip, gd, xml, posix
+          coverage: none
+          tools: none
+
+      # vendor/ is versioned on purpose (see .gitignore), so no composer install.
+      # Tests in the 'database' group need the ddev database and are skipped
+      # here by Tests\Support\DatabaseAvailability.
+      - name: Run PHPUnit
+        run: php vendor/bin/phpunit --no-progress
+
+  phpstan:
+    name: PHPStan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, mysqli, pgsql, zip, gd, xml, posix
+          coverage: none
+          tools: composer:v2
+
+      - name: Cache dev-tools
+        uses: actions/cache@v4
+        with:
+          path: vendor/dev-tools
+          key: dev-tools-${{ hashFiles('dev-tools/composer.lock') }}
+
+      - name: Install dev-tools
+        run: composer install --working-dir=dev-tools --no-interaction --no-progress --prefer-dist
+
+      - name: Analyse core
+        run: composer phpstan -- --no-progress --error-format=github
