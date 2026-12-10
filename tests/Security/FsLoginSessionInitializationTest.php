@@ -34,8 +34,10 @@ final class FsLoginSessionInitializationTest extends TestCase
         parent::tearDown();
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testConstructorReusesSessionManagerSessionWhenAvailable(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $manager = SessionManager::getInstance();
         $manager->getSymfonySession()->set('probe', 'shared');
 

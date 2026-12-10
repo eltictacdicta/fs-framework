@@ -41,7 +41,7 @@ trait RestoresLegacyDbStatics
     {
         return [
             \fs_db2::class => ['engine', 'table_list', 'auto_transactions'],
-            \fs_model::class => ['checked_tables', 'core_log'],
+            \fs_model::class => ['checked_tables', 'base_dir', 'core_log'],
         ];
     }
 

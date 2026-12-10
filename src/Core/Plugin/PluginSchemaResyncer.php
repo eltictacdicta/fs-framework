@@ -44,6 +44,7 @@ final class PluginSchemaResyncer
      *
      * @param callable(string): list<string>|null $requirementsFn
      * @param callable(string): bool|null $isInstalledFn
+     * @param list<string>|null $names sustituye a los instalados (p. ej. solo los activos)
      *
      * @return array{
      *     success: bool,
@@ -57,7 +58,8 @@ final class PluginSchemaResyncer
         \fs_plugin_manager $manager,
         ?string $only = null,
         ?callable $requirementsFn = null,
-        ?callable $isInstalledFn = null
+        ?callable $isInstalledFn = null,
+        ?array $names = null
     ): array {
         $installed = [];
         foreach ($manager->installed() as $plugin) {
@@ -69,7 +71,7 @@ final class PluginSchemaResyncer
 
         $targets = $only !== null && $only !== ''
             ? PluginUpdateOrderer::order([$only], $requirementsFn, $isInstalledFn)
-            : PluginUpdateOrderer::order($installed, $requirementsFn, $isInstalledFn);
+            : PluginUpdateOrderer::order($names ?? $installed, $requirementsFn, $isInstalledFn);
 
         $snapshot = $GLOBALS['plugins'] ?? [];
         $updated = [];

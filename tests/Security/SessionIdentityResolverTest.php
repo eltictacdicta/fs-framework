@@ -253,6 +253,11 @@ class SessionIdentityResolverTest extends TestCase
     #[Test]
     public function shortEnvironmentSecretIsRejectedByBothChains(): void
     {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            // root ignores directory permissions, so a 0555 directory is still writable.
+            self::markTestSkipped('Read-only directory semantics cannot be simulated as root.');
+        }
+
         $workDir = $this->makeTempDir('fsframework_session_identity_short_');
         chmod($workDir, 0555);
 

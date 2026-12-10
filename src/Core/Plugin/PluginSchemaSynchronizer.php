@@ -26,6 +26,13 @@ final class PluginSchemaSynchronizer
     ];
 
     /**
+     * @param (\Closure(string): array<string, mixed>)|null $syncTables sustituye a fs_schema::syncPluginTables() (tests)
+     */
+    public function __construct(private readonly ?\Closure $syncTables = null)
+    {
+    }
+
+    /**
      * @return array{success: bool, changes: list<string>, errors: list<string>}
      */
     public function synchronize(string $pluginName, string $pluginsRoot): array
@@ -39,12 +46,24 @@ final class PluginSchemaSynchronizer
         $tableDir = rtrim($pluginsRoot, '/\\') . '/' . $pluginName . '/model/table';
         $tableNames = $this->syncXmlTables($tableDir, $result);
 
+        // Las migraciones de Init preparan lo que el comparador genérico no sabe hacer en una
+        // base antigua (p. ej. un serial en una tabla MySQL con filas): se ejecutan y se
+        // sincroniza otra vez; solo cuentan los errores que queden.
+        $initDone = false;
+        if (!$result['success']) {
+            $result['success'] = true;
+            $result['errors'] = [];
+            $this->runInitMigrations($pluginName, $result);
+            $initDone = true;
+            $tableNames = $this->syncXmlTables($tableDir, $result);
+        }
+
         if ($tableNames !== []) {
             $this->refreshPluginModels($pluginName, $pluginsRoot, $tableNames, $result);
         }
 
         // Tras crear/sincronizar tablas y sembrar install() de modelos vacíos.
-        if ($result['success']) {
+        if ($result['success'] && !$initDone) {
             $this->runInitMigrations($pluginName, $result);
         }
 
@@ -103,11 +122,15 @@ final class PluginSchemaSynchronizer
             return [];
         }
 
-        if (!class_exists('\fs_schema', false)) {
-            require_once $this->frameworkPath('base/fs_schema.php');
-        }
+        if ($this->syncTables !== null) {
+            $syncResult = ($this->syncTables)($tableDir);
+        } else {
+            if (!class_exists('\fs_schema', false)) {
+                require_once $this->frameworkPath('base/fs_schema.php');
+            }
 
-        $syncResult = \fs_schema::syncPluginTables($tableDir);
+            $syncResult = \fs_schema::syncPluginTables($tableDir);
+        }
 
         if (isset($syncResult['error'])) {
             $result['errors'][] = (string) $syncResult['error'];
@@ -117,6 +140,7 @@ final class PluginSchemaSynchronizer
         }
 
         foreach ($syncResult['changes'] as $change) {
+            $change = (string) $change;
             if ($change !== '') {
                 $result['changes'][] = $change;
             }

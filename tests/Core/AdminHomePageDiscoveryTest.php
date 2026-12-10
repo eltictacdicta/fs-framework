@@ -114,8 +114,10 @@ final class AdminHomePageDiscoveryTest extends TestCase
         self::assertSame(1, count(array_filter($pageNames, static fn ($name) => $name === 'factura_detallada')));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testAllPagesSkipsDbEntriesWithoutActiveController(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $orphanPage = new \fs_page([
             'name' => 'tarif_articulos',
             'title' => 'Artículos',

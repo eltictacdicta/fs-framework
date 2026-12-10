@@ -60,6 +60,11 @@ class SecretManagerTest extends TestCase
 
     public function testGetSecretFailsInReadonlyEnvironmentWithoutConfig(): void
     {
+        if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+            // root ignores directory permissions, so a 0555 directory is still writable.
+            self::markTestSkipped('Read-only directory semantics cannot be simulated as root.');
+        }
+
         $secretManagerPath = FS_FOLDER . '/src/Security/SecretManager.php';
         $exceptionPath = FS_FOLDER . '/src/Security/Exception/MissingSecretKeyException.php';
         $php = escapeshellarg(PHP_BINARY);

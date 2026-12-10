@@ -40,8 +40,10 @@ final class FsUserAuthMethodsTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function loginSetsPostValuesAndDelegatesToFsLogin(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() extends \fs_user {
             public function __construct()
             {
@@ -72,8 +74,10 @@ final class FsUserAuthMethodsTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function loginMethodCanBeCalledWithoutCrash(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() extends \fs_user {
             public function __construct()
             {
@@ -93,8 +97,10 @@ final class FsUserAuthMethodsTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function logoutClearsLoggedOnAndCookies(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() extends \fs_user {
             public function __construct()
             {
@@ -115,8 +121,10 @@ final class FsUserAuthMethodsTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function loginFromCookieSetsCookieAndDelegates(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() extends \fs_user {
             public function __construct()
             {
@@ -139,8 +147,10 @@ final class FsUserAuthMethodsTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function loginFromCookieCanBeCalledWithAnyValue(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $user = new class() extends \fs_user {
             public function __construct()
             {

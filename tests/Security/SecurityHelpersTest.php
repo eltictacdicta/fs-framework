@@ -241,8 +241,10 @@ class SecurityHelpersTest extends TestCase
         $this->assertTrue($adapter->isEqualTo(new UserAdapter($legacyUser)));
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testUserAdapterCanBeCreatedFromLegacyNickLookup(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $this->loadLegacyUserModel();
 
         $nick = 'adapter' . substr(bin2hex(random_bytes(4)), 0, 5);

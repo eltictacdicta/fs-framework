@@ -330,6 +330,9 @@ final class SchemaComparator
             'current_date()',
             'current_time',
             'current_time()',
+            // MariaDB informa CURRENT_TIME/CURRENT_DATE como curtime()/curdate().
+            'curtime()',
+            'curdate()',
         ];
 
         return in_array(strtolower(trim($dbDefault)), $temporal, true)
