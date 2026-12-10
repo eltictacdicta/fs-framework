@@ -110,16 +110,16 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
     );
 
     public static $prefixLengthsPsr4 = array (
-        'Z' =>
+        'Z' => 
         array (
             'ZipStream\\' => 10,
         ),
-        'T' =>
+        'T' => 
         array (
             'Twig\\' => 5,
             'Tests\\' => 6,
         ),
-        'S' =>
+        'S' => 
         array (
             'Symfony\\Polyfill\\Php85\\' => 23,
             'Symfony\\Polyfill\\Php83\\' => 23,
@@ -160,7 +160,7 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
             'Symfony\\Bridge\\PhpUnit\\' => 23,
             'Sabberworm\\CSS\\' => 15,
         ),
-        'P' =>
+        'P' => 
         array (
             'Psr\\SimpleCache\\' => 16,
             'Psr\\Log\\' => 8,
@@ -171,20 +171,20 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
             'PhpOffice\\PhpSpreadsheet\\' => 25,
             'PHPMailer\\PHPMailer\\' => 20,
         ),
-        'M' =>
+        'M' => 
         array (
             'Matrix\\' => 7,
         ),
-        'F' =>
+        'F' => 
         array (
             'FSFramework\\Plugins\\' => 20,
             'FSFramework\\' => 12,
         ),
-        'D' =>
+        'D' => 
         array (
             'DeepCopy\\' => 9,
         ),
-        'C' =>
+        'C' => 
         array (
             'Composer\\Pcre\\' => 14,
             'Complex\\' => 8,
@@ -192,223 +192,223 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
     );
 
     public static $prefixDirsPsr4 = array (
-        'ZipStream\\' =>
+        'ZipStream\\' => 
         array (
             0 => __DIR__ . '/..' . '/maennchen/zipstream-php/src',
         ),
-        'Twig\\' =>
+        'Twig\\' => 
         array (
             0 => __DIR__ . '/..' . '/twig/twig/src',
         ),
-        'Tests\\' =>
+        'Tests\\' => 
         array (
             0 => __DIR__ . '/../..' . '/tests',
         ),
-        'Symfony\\Polyfill\\Php85\\' =>
+        'Symfony\\Polyfill\\Php85\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-php85',
         ),
-        'Symfony\\Polyfill\\Php83\\' =>
+        'Symfony\\Polyfill\\Php83\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-php83',
         ),
-        'Symfony\\Polyfill\\Mbstring\\' =>
+        'Symfony\\Polyfill\\Mbstring\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-mbstring',
         ),
-        'Symfony\\Polyfill\\Intl\\Normalizer\\' =>
+        'Symfony\\Polyfill\\Intl\\Normalizer\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-intl-normalizer',
         ),
-        'Symfony\\Polyfill\\Intl\\Icu\\' =>
+        'Symfony\\Polyfill\\Intl\\Icu\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-intl-icu',
         ),
-        'Symfony\\Polyfill\\Intl\\Grapheme\\' =>
+        'Symfony\\Polyfill\\Intl\\Grapheme\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-intl-grapheme',
         ),
-        'Symfony\\Polyfill\\Ctype\\' =>
+        'Symfony\\Polyfill\\Ctype\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-ctype',
         ),
-        'Symfony\\Contracts\\Translation\\' =>
+        'Symfony\\Contracts\\Translation\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/translation-contracts',
         ),
-        'Symfony\\Contracts\\Service\\' =>
+        'Symfony\\Contracts\\Service\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/service-contracts',
         ),
-        'Symfony\\Contracts\\HttpClient\\' =>
+        'Symfony\\Contracts\\HttpClient\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/http-client-contracts',
         ),
-        'Symfony\\Contracts\\EventDispatcher\\' =>
+        'Symfony\\Contracts\\EventDispatcher\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/event-dispatcher-contracts',
         ),
-        'Symfony\\Contracts\\Cache\\' =>
+        'Symfony\\Contracts\\Cache\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/cache-contracts',
         ),
-        'Symfony\\Component\\Yaml\\' =>
+        'Symfony\\Component\\Yaml\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/yaml',
         ),
-        'Symfony\\Component\\VarExporter\\' =>
+        'Symfony\\Component\\VarExporter\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/var-exporter',
         ),
-        'Symfony\\Component\\VarDumper\\' =>
+        'Symfony\\Component\\VarDumper\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/var-dumper',
         ),
-        'Symfony\\Component\\Validator\\' =>
+        'Symfony\\Component\\Validator\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/validator',
         ),
-        'Symfony\\Component\\TypeInfo\\' =>
+        'Symfony\\Component\\TypeInfo\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/type-info',
         ),
-        'Symfony\\Component\\Translation\\' =>
+        'Symfony\\Component\\Translation\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/translation',
         ),
-        'Symfony\\Component\\String\\' =>
+        'Symfony\\Component\\String\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/string',
         ),
-        'Symfony\\Component\\Security\\Csrf\\' =>
+        'Symfony\\Component\\Security\\Csrf\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/security-csrf',
         ),
-        'Symfony\\Component\\Security\\Core\\' =>
+        'Symfony\\Component\\Security\\Core\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/security-core',
         ),
-        'Symfony\\Component\\Routing\\' =>
+        'Symfony\\Component\\Routing\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/routing',
         ),
-        'Symfony\\Component\\PropertyInfo\\' =>
+        'Symfony\\Component\\PropertyInfo\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/property-info',
         ),
-        'Symfony\\Component\\PropertyAccess\\' =>
+        'Symfony\\Component\\PropertyAccess\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/property-access',
         ),
-        'Symfony\\Component\\PasswordHasher\\' =>
+        'Symfony\\Component\\PasswordHasher\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/password-hasher',
         ),
-        'Symfony\\Component\\OptionsResolver\\' =>
+        'Symfony\\Component\\OptionsResolver\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/options-resolver',
         ),
-        'Symfony\\Component\\HttpKernel\\' =>
+        'Symfony\\Component\\HttpKernel\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/http-kernel',
         ),
-        'Symfony\\Component\\HttpFoundation\\' =>
+        'Symfony\\Component\\HttpFoundation\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/http-foundation',
         ),
-        'Symfony\\Component\\HttpClient\\' =>
+        'Symfony\\Component\\HttpClient\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/http-client',
         ),
-        'Symfony\\Component\\Form\\' =>
+        'Symfony\\Component\\Form\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/form',
         ),
-        'Symfony\\Component\\Filesystem\\' =>
+        'Symfony\\Component\\Filesystem\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/filesystem',
         ),
-        'Symfony\\Component\\EventDispatcher\\' =>
+        'Symfony\\Component\\EventDispatcher\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/event-dispatcher',
         ),
-        'Symfony\\Component\\ErrorHandler\\' =>
+        'Symfony\\Component\\ErrorHandler\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/error-handler',
         ),
-        'Symfony\\Component\\DependencyInjection\\' =>
+        'Symfony\\Component\\DependencyInjection\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/dependency-injection',
         ),
-        'Symfony\\Component\\Config\\' =>
+        'Symfony\\Component\\Config\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/config',
         ),
-        'Symfony\\Component\\Cache\\' =>
+        'Symfony\\Component\\Cache\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/cache',
         ),
-        'Symfony\\Bridge\\PhpUnit\\' =>
+        'Symfony\\Bridge\\PhpUnit\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/phpunit-bridge',
         ),
-        'Sabberworm\\CSS\\' =>
+        'Sabberworm\\CSS\\' => 
         array (
             0 => __DIR__ . '/..' . '/sabberworm/php-css-parser/src',
         ),
-        'Psr\\SimpleCache\\' =>
+        'Psr\\SimpleCache\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/simple-cache/src',
         ),
-        'Psr\\Log\\' =>
+        'Psr\\Log\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/log/src',
         ),
-        'Psr\\EventDispatcher\\' =>
+        'Psr\\EventDispatcher\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/event-dispatcher/src',
         ),
-        'Psr\\Container\\' =>
+        'Psr\\Container\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/container/src',
         ),
-        'Psr\\Cache\\' =>
+        'Psr\\Cache\\' => 
         array (
             0 => __DIR__ . '/..' . '/psr/cache/src',
         ),
-        'PhpParser\\' =>
+        'PhpParser\\' => 
         array (
             0 => __DIR__ . '/..' . '/nikic/php-parser/lib/PhpParser',
         ),
-        'PhpOffice\\PhpSpreadsheet\\' =>
+        'PhpOffice\\PhpSpreadsheet\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpoffice/phpspreadsheet/src/PhpSpreadsheet',
         ),
-        'PHPMailer\\PHPMailer\\' =>
+        'PHPMailer\\PHPMailer\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpmailer/phpmailer/src',
         ),
-        'Matrix\\' =>
+        'Matrix\\' => 
         array (
             0 => __DIR__ . '/..' . '/markbaker/matrix/classes/src',
         ),
-        'FSFramework\\Plugins\\' =>
+        'FSFramework\\Plugins\\' => 
         array (
             0 => __DIR__ . '/../..' . '/plugins',
         ),
-        'FSFramework\\' =>
+        'FSFramework\\' => 
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
-        'DeepCopy\\' =>
+        'DeepCopy\\' => 
         array (
             0 => __DIR__ . '/..' . '/myclabs/deep-copy/src/DeepCopy',
         ),
-        'Composer\\Pcre\\' =>
+        'Composer\\Pcre\\' => 
         array (
             0 => __DIR__ . '/..' . '/composer/pcre/src',
         ),
-        'Complex\\' =>
+        'Complex\\' => 
         array (
             0 => __DIR__ . '/..' . '/markbaker/complex/classes/src',
         ),
@@ -489,11 +489,13 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'FSFramework\\Api\\Exception\\ValidationException' => __DIR__ . '/../..' . '/src/Api/Exception/ValidationException.php',
         'FSFramework\\Attribute\\AdminOnly' => __DIR__ . '/../..' . '/src/Attribute/AdminOnly.php',
         'FSFramework\\Attribute\\FSRoute' => __DIR__ . '/../..' . '/src/Attribute/FSRoute.php',
+        'FSFramework\\Attribute\\SelfService' => __DIR__ . '/../..' . '/src/Attribute/SelfService.php',
         'FSFramework\\Cache\\CacheManager' => __DIR__ . '/../..' . '/src/Cache/CacheManager.php',
         'FSFramework\\Cache\\DataSrcRepository' => __DIR__ . '/../..' . '/src/Cache/DataSrcRepository.php',
         'FSFramework\\Controller\\HtmxCrudConfig' => __DIR__ . '/../..' . '/src/Controller/HtmxCrudConfig.php',
         'FSFramework\\Controller\\HtmxCrudController' => __DIR__ . '/../..' . '/src/Controller/HtmxCrudController.php',
         'FSFramework\\Controller\\PageController' => __DIR__ . '/../..' . '/src/Controller/PageController.php',
+        'FSFramework\\Core\\BaseUrl' => __DIR__ . '/../..' . '/src/Core/BaseUrl.php',
         'FSFramework\\Core\\Base\\Controller' => __DIR__ . '/../..' . '/src/Core/Base/Controller.php',
         'FSFramework\\Core\\Base\\ControllerPermissions' => __DIR__ . '/../..' . '/src/Core/Base/ControllerPermissions.php',
         'FSFramework\\Core\\CssSanitizer' => __DIR__ . '/../..' . '/src/Core/CssSanitizer.php',
@@ -517,6 +519,7 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'FSFramework\\Core\\Plugin\\PluginEnableOrchestrator' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginEnableOrchestrator.php',
         'FSFramework\\Core\\Plugin\\PluginInstallProvider' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginInstallProvider.php',
         'FSFramework\\Core\\Plugin\\PluginInstallProviderRegistry' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginInstallProviderRegistry.php',
+        'FSFramework\\Core\\Plugin\\PluginIntegrityReviewer' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginIntegrityReviewer.php',
         'FSFramework\\Core\\Plugin\\PluginSchemaResyncer' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginSchemaResyncer.php',
         'FSFramework\\Core\\Plugin\\PluginSchemaSynchronizer' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginSchemaSynchronizer.php',
         'FSFramework\\Core\\Plugin\\PluginUpdateOrderer' => __DIR__ . '/../..' . '/src/Core/Plugin/PluginUpdateOrderer.php',
@@ -558,6 +561,8 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'FSFramework\\Security\\LegacyUserService' => __DIR__ . '/../..' . '/src/Security/LegacyUserService.php',
         'FSFramework\\Security\\LoginThrottle' => __DIR__ . '/../..' . '/src/Security/LoginThrottle.php',
         'FSFramework\\Security\\PasswordHasherService' => __DIR__ . '/../..' . '/src/Security/PasswordHasherService.php',
+        'FSFramework\\Security\\RememberMeTokenStore' => __DIR__ . '/../..' . '/src/Security/RememberMeTokenStore.php',
+        'FSFramework\\Security\\RememberMeTokens' => __DIR__ . '/../..' . '/src/Security/RememberMeTokens.php',
         'FSFramework\\Security\\SafeRedirect' => __DIR__ . '/../..' . '/src/Security/SafeRedirect.php',
         'FSFramework\\Security\\SecretManager' => __DIR__ . '/../..' . '/src/Security/SecretManager.php',
         'FSFramework\\Security\\SecureRequestDetector' => __DIR__ . '/../..' . '/src/Security/SecureRequestDetector.php',
@@ -3486,12 +3491,16 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Symfony\\Component\\HttpClient\\Internal\\AmpListenerV5' => __DIR__ . '/..' . '/symfony/http-client/Internal/AmpListenerV5.php',
         'Symfony\\Component\\HttpClient\\Internal\\AmpResolverV4' => __DIR__ . '/..' . '/symfony/http-client/Internal/AmpResolverV4.php',
         'Symfony\\Component\\HttpClient\\Internal\\AmpResolverV5' => __DIR__ . '/..' . '/symfony/http-client/Internal/AmpResolverV5.php',
+        'Symfony\\Component\\HttpClient\\Internal\\ArrayBodyCaster' => __DIR__ . '/..' . '/symfony/http-client/Internal/ArrayBodyCaster.php',
         'Symfony\\Component\\HttpClient\\Internal\\Canary' => __DIR__ . '/..' . '/symfony/http-client/Internal/Canary.php',
         'Symfony\\Component\\HttpClient\\Internal\\ClientState' => __DIR__ . '/..' . '/symfony/http-client/Internal/ClientState.php',
         'Symfony\\Component\\HttpClient\\Internal\\CurlClientState' => __DIR__ . '/..' . '/symfony/http-client/Internal/CurlClientState.php',
+        'Symfony\\Component\\HttpClient\\Internal\\Dechunker' => __DIR__ . '/..' . '/symfony/http-client/Internal/Dechunker.php',
         'Symfony\\Component\\HttpClient\\Internal\\DnsCache' => __DIR__ . '/..' . '/symfony/http-client/Internal/DnsCache.php',
+        'Symfony\\Component\\HttpClient\\Internal\\HttpDateTrait' => __DIR__ . '/..' . '/symfony/http-client/Internal/HttpDateTrait.php',
         'Symfony\\Component\\HttpClient\\Internal\\HttplugWaitLoop' => __DIR__ . '/..' . '/symfony/http-client/Internal/HttplugWaitLoop.php',
         'Symfony\\Component\\HttpClient\\Internal\\NativeClientState' => __DIR__ . '/..' . '/symfony/http-client/Internal/NativeClientState.php',
+        'Symfony\\Component\\HttpClient\\Internal\\OutgoingRequest' => __DIR__ . '/..' . '/symfony/http-client/Internal/OutgoingRequest.php',
         'Symfony\\Component\\HttpClient\\Internal\\PushedResponse' => __DIR__ . '/..' . '/symfony/http-client/Internal/PushedResponse.php',
         'Symfony\\Component\\HttpClient\\Messenger\\PingWebhookMessage' => __DIR__ . '/..' . '/symfony/http-client/Messenger/PingWebhookMessage.php',
         'Symfony\\Component\\HttpClient\\Messenger\\PingWebhookMessageHandler' => __DIR__ . '/..' . '/symfony/http-client/Messenger/PingWebhookMessageHandler.php',
@@ -4585,6 +4594,7 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Symfony\\Contracts\\Service\\ServiceProviderInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceProviderInterface.php',
         'Symfony\\Contracts\\Service\\ServiceSubscriberInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceSubscriberInterface.php',
         'Symfony\\Contracts\\Service\\ServiceSubscriberTrait' => __DIR__ . '/..' . '/symfony/service-contracts/ServiceSubscriberTrait.php',
+        'Symfony\\Contracts\\Service\\ShutdownInterface' => __DIR__ . '/..' . '/symfony/service-contracts/ShutdownInterface.php',
         'Symfony\\Contracts\\Translation\\LocaleAwareInterface' => __DIR__ . '/..' . '/symfony/translation-contracts/LocaleAwareInterface.php',
         'Symfony\\Contracts\\Translation\\TranslatableInterface' => __DIR__ . '/..' . '/symfony/translation-contracts/TranslatableInterface.php',
         'Symfony\\Contracts\\Translation\\TranslatorInterface' => __DIR__ . '/..' . '/symfony/translation-contracts/TranslatorInterface.php',
@@ -4632,6 +4642,8 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Tests\\Base\\EscapeStringFallbackTest' => __DIR__ . '/../..' . '/tests/Base/EscapeStringFallbackTest.php',
         'Tests\\Base\\FsAuthCsrfRequestTest' => __DIR__ . '/../..' . '/tests/Base/FsAuthCsrfRequestTest.php',
         'Tests\\Base\\FsAuthRequestTest' => __DIR__ . '/../..' . '/tests/Base/FsAuthRequestTest.php',
+        'Tests\\Base\\FsCacheKeyNormalizationTest' => __DIR__ . '/../..' . '/tests/Base/FsCacheKeyNormalizationTest.php',
+        'Tests\\Base\\FsCacheKeyTest' => __DIR__ . '/../..' . '/tests/Base/FsCacheKeyTest.php',
         'Tests\\Base\\FsControllerHtmxTest' => __DIR__ . '/../..' . '/tests/Base/FsControllerHtmxTest.php',
         'Tests\\Base\\FsControllerLogoutRedirectTest' => __DIR__ . '/../..' . '/tests/Base/FsControllerLogoutRedirectTest.php',
         'Tests\\Base\\FsCoreLogTest' => __DIR__ . '/../..' . '/tests/Base/FsCoreLogTest.php',
@@ -4651,10 +4663,13 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Tests\\Base\\FsMysqlIdentifierValidationTest' => __DIR__ . '/../..' . '/tests/Base/FsMysqlIdentifierValidationTest.php',
         'Tests\\Base\\FsPageAdminOnlyTest' => __DIR__ . '/../..' . '/tests/Base/FsPageAdminOnlyTest.php',
         'Tests\\Base\\FsPageConstructionTest' => __DIR__ . '/../..' . '/tests/Base/FsPageConstructionTest.php',
+        'Tests\\Base\\FsPgConninfoTest' => __DIR__ . '/../..' . '/tests/Base/FsPgConninfoTest.php',
         'Tests\\Base\\FsPluginManagerAuditLogTest' => __DIR__ . '/../..' . '/tests/Base/FsPluginManagerAuditLogTest.php',
         'Tests\\Base\\FsPluginManagerSchemaTest' => __DIR__ . '/../..' . '/tests/Base/FsPluginManagerSchemaTest.php',
+        'Tests\\Base\\FsPostgresqlEmptyDefaultTest' => __DIR__ . '/../..' . '/tests/Base/FsPostgresqlEmptyDefaultTest.php',
         'Tests\\Base\\FsPostgresqlIdentifierQuotingTest' => __DIR__ . '/../..' . '/tests/Base/FsPostgresqlIdentifierQuotingTest.php',
         'Tests\\Base\\FsPostgresqlParameterizedQueryTest' => __DIR__ . '/../..' . '/tests/Base/FsPostgresqlParameterizedQueryTest.php',
+        'Tests\\Base\\FsPostgresqlTextSanitizingTest' => __DIR__ . '/../..' . '/tests/Base/FsPostgresqlTextSanitizingTest.php',
         'Tests\\Base\\FsQueryBuilderTest' => __DIR__ . '/../..' . '/tests/Base/FsQueryBuilderTest.php',
         'Tests\\Base\\FsRolAccessAdminOnlyTest' => __DIR__ . '/../..' . '/tests/Base/FsRolAccessAdminOnlyTest.php',
         'Tests\\Base\\FsRolUserResponsableTest' => __DIR__ . '/../..' . '/tests/Base/FsRolUserResponsableTest.php',
@@ -4694,6 +4709,7 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Tests\\Core\\AdminOnlyPagesMigrationTest' => __DIR__ . '/../..' . '/tests/Core/AdminOnlyPagesMigrationTest.php',
         'Tests\\Core\\AlpineMacroContractTest' => __DIR__ . '/../..' . '/tests/Core/AlpineMacroContractTest.php',
         'Tests\\Core\\BaseJsPurgeContractTest' => __DIR__ . '/../..' . '/tests/Core/BaseJsPurgeContractTest.php',
+        'Tests\\Core\\BaseUrlTest' => __DIR__ . '/../..' . '/tests/Core/BaseUrlTest.php',
         'Tests\\Core\\ContainerAutowireTest' => __DIR__ . '/../..' . '/tests/Core/ContainerAutowireTest.php',
         'Tests\\Core\\ContentI18nCoreIsolationTest' => __DIR__ . '/../..' . '/tests/Core/ContentI18nCoreIsolationTest.php',
         'Tests\\Core\\ContentI18nDiContractTest' => __DIR__ . '/../..' . '/tests/Core/ContentI18nDiContractTest.php',
@@ -4730,13 +4746,17 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Tests\\Core\\PluginEnableAjaxSafetyTest' => __DIR__ . '/../..' . '/tests/Core/PluginEnableAjaxSafetyTest.php',
         'Tests\\Core\\PluginEnableOrchestratorTest' => __DIR__ . '/../..' . '/tests/Core/PluginEnableOrchestratorTest.php',
         'Tests\\Core\\PluginInstallerTest' => __DIR__ . '/../..' . '/tests/Core/PluginInstallerTest.php',
+        'Tests\\Core\\PluginIntegrityReviewerTest' => __DIR__ . '/../..' . '/tests/Core/PluginIntegrityReviewerTest.php',
+        'Tests\\Core\\PluginLogoutRedirectTest' => __DIR__ . '/../..' . '/tests/Core/PluginLogoutRedirectTest.php',
         'Tests\\Core\\PluginSchemaResyncerTest' => __DIR__ . '/../..' . '/tests/Core/PluginSchemaResyncerTest.php',
         'Tests\\Core\\PluginSchemaSynchronizerTest' => __DIR__ . '/../..' . '/tests/Core/PluginSchemaSynchronizerTest.php',
         'Tests\\Core\\PluginUpdateOrdererTest' => __DIR__ . '/../..' . '/tests/Core/PluginUpdateOrdererTest.php',
         'Tests\\Core\\PreCommitSecretScanTest' => __DIR__ . '/../..' . '/tests/Core/PreCommitSecretScanTest.php',
         'Tests\\Core\\ProgressStreamTest' => __DIR__ . '/../..' . '/tests/Core/ProgressStreamTest.php',
         'Tests\\Core\\RouterAttributeRoutesTest' => __DIR__ . '/../..' . '/tests/Core/RouterAttributeRoutesTest.php',
+        'Tests\\Core\\RouterCompiledCacheTest' => __DIR__ . '/../..' . '/tests/Core/RouterCompiledCacheTest.php',
         'Tests\\Core\\RouterLegacyRoutesTest' => __DIR__ . '/../..' . '/tests/Core/RouterLegacyRoutesTest.php',
+        'Tests\\Core\\SchemaComparatorFkCollationTest' => __DIR__ . '/../..' . '/tests/Core/SchemaComparatorFkCollationTest.php',
         'Tests\\Core\\SchemaComparatorTest' => __DIR__ . '/../..' . '/tests/Core/SchemaComparatorTest.php',
         'Tests\\Core\\SchemaInspectorSchemaFilterTest' => __DIR__ . '/../..' . '/tests/Core/SchemaInspectorSchemaFilterTest.php',
         'Tests\\Core\\SqlSanitizerTest' => __DIR__ . '/../..' . '/tests/Core/SqlSanitizerTest.php',
@@ -4794,9 +4814,13 @@ class ComposerStaticInited8be931a3a7743a7904d6d90f56d5df
         'Tests\\Security\\SessionManagerTest' => __DIR__ . '/../..' . '/tests/Security/SessionManagerTest.php',
         'Tests\\Security\\SessionNamePerInstallTest' => __DIR__ . '/../..' . '/tests/Security/SessionNamePerInstallTest.php',
         'Tests\\Security\\SessionPolicyTest' => __DIR__ . '/../..' . '/tests/Security/SessionPolicyTest.php',
+        'Tests\\Support\\DatabaseAvailability' => __DIR__ . '/../..' . '/tests/Support/DatabaseAvailability.php',
         'Tests\\Support\\FakeIdioma' => __DIR__ . '/../..' . '/tests/Support/FakeIdioma.php',
         'Tests\\Support\\FakeRowStoreDb' => __DIR__ . '/../..' . '/tests/Support/FakeRowStoreDb.php',
         'Tests\\Support\\IdiomaModelFakeDb' => __DIR__ . '/../..' . '/tests/Support/IdiomaModelFakeDb.php',
+        'Tests\\Support\\InMemoryRememberMeTokenStore' => __DIR__ . '/../..' . '/tests/Support/InMemoryRememberMeTokenStore.php',
+        'Tests\\Support\\RequestStaticsResetExtension' => __DIR__ . '/../..' . '/tests/Support/RequestStaticsResetExtension.php',
+        'Tests\\Support\\RestoresLegacyDbStatics' => __DIR__ . '/../..' . '/tests/Support/RestoresLegacyDbStatics.php',
         'Tests\\Traits\\TranslatableControllerTraitTest' => __DIR__ . '/../..' . '/tests/Traits/TranslatableControllerTraitTest.php',
         'Tests\\Traits\\ValidatorTraitTest' => __DIR__ . '/../..' . '/tests/Traits/ValidatorTraitTest.php',
         'Tests\\Translation\\CachedFileLoaderTest' => __DIR__ . '/../..' . '/tests/Translation/CachedFileLoaderTest.php',
