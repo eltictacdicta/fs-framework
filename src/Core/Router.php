@@ -3,10 +3,17 @@
 namespace FSFramework\Core;
 
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\CompiledUrlGenerator;
+use Symfony\Component\Routing\Generator\Dumper\CompiledUrlGeneratorDumper;
 use Symfony\Component\Routing\Generator\UrlGenerator;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\Loader\PhpFileLoader;
+use Symfony\Component\Routing\Matcher\CompiledUrlMatcher;
+use Symfony\Component\Routing\Matcher\Dumper\CompiledUrlMatcherDumper;
 use Symfony\Component\Routing\Matcher\UrlMatcher;
 use Symfony\Component\Routing\RequestContext;
 use Symfony\Component\Routing\Route;
@@ -19,19 +26,34 @@ class Router
 {
     private const PHP_GLOB_PATTERN = '/*.php';
 
-    private RouteCollection $routes;
+    /** Bump when the layout of the compiled cache file changes. */
+    private const CACHE_FORMAT_VERSION = 1;
+
+    /**
+     * Route collection, built lazily when the compiled cache serves matching
+     * and URL generation (only getRoutes() needs the full objects then).
+     */
+    private ?RouteCollection $routes = null;
     private string $rootFolder;
     private ?RequestContext $context = null;
-    private ?UrlGenerator $urlGenerator = null;
+    private ?UrlGeneratorInterface $urlGenerator = null;
+    /** @var array<int, mixed>|null compiled data for CompiledUrlMatcher */
+    private ?array $compiledMatcher = null;
+    /** @var array<string, array<int, mixed>>|null compiled data for CompiledUrlGenerator */
+    private ?array $compiledGenerator = null;
     private static string $cacheFile = '';
-    private static string $cacheSigFile = '';
+    /** Pre-0.40 cache files: an executable unserialize() payload and its signature. */
+    private static string $legacyCacheFile = '';
+    private static string $legacyCacheSigFile = '';
 
     public function __construct(string $rootFolder)
     {
         $this->rootFolder = $rootFolder;
-        self::$cacheFile = $rootFolder . '/tmp/routes_cache.php';
-        self::$cacheSigFile = $rootFolder . '/tmp/routes_cache.sig';
-        $this->routes = $this->loadRoutes();
+        self::$cacheFile = $rootFolder . '/tmp/routes_compiled.json';
+        self::$legacyCacheFile = $rootFolder . '/tmp/routes_cache.php';
+        self::$legacyCacheSigFile = $rootFolder . '/tmp/routes_cache.sig';
+        $this->removeLegacyCacheFiles();
+        $this->loadRoutes();
     }
 
     /**
@@ -90,33 +112,27 @@ class Router
         }
     }
 
-    private function loadRoutes(): RouteCollection
+    /**
+     * Loads the compiled routes from the cache when its fingerprint matches the
+     * sources on disk; otherwise builds the collection and refreshes the cache.
+     */
+    private function loadRoutes(): void
     {
         $fingerprint = $this->getRoutesSourceFingerprint();
-        // Intentar cargar desde caché en producción (solo si la huella coincide con el disco)
-        if ($this->shouldUseCache()
-            && file_exists(self::$cacheFile)
-            && file_exists(self::$cacheSigFile)) {
-            $storedSig = @file_get_contents(self::$cacheSigFile);
-            if ($storedSig !== false && hash_equals($fingerprint, trim($storedSig))) {
-                try {
-                    // include (no include_once): un segundo Router en el mismo proceso
-                    // recibiría true en vez de las rutas y las reconstruiría.
-                    $cached = include self::$cacheFile;
-                    if ($cached instanceof RouteCollection) {
-                        return $cached;
-                    }
-                } catch (\Throwable $e) {
-                    @unlink(self::$cacheFile);
-                    @unlink(self::$cacheSigFile);
-                    error_log("Router: Cache corrupted, regenerating - " . $e->getMessage());
-                }
-            } else {
-                @unlink(self::$cacheFile);
-                @unlink(self::$cacheSigFile);
-            }
+
+        if ($this->shouldUseCache() && $this->loadCompiledCache($fingerprint)) {
+            return;
         }
 
+        $this->routes = $this->buildRouteCollection();
+
+        if ($this->shouldUseCache()) {
+            $this->writeCompiledCache($this->routes, $fingerprint);
+        }
+    }
+
+    private function buildRouteCollection(): RouteCollection
+    {
         $collection = new RouteCollection();
 
         // 1. Cargar rutas definidas en archivos PHP (config/routes.php y plugins)
@@ -124,11 +140,6 @@ class Router
 
         // 2. Cargar rutas con atributos #[Route] usando reflexión (compatible con Symfony 7.x)
         $this->loadRoutesFromAttributes($collection);
-
-        // Guardar en caché si está habilitado
-        if ($this->shouldUseCache()) {
-            $this->cacheRoutes($collection, $fingerprint);
-        }
 
         return $collection;
     }
@@ -350,7 +361,11 @@ class Router
         $this->context->fromRequest($request);
 
         try {
-            return (new UrlMatcher($this->routes, $this->context))->match($request->getPathInfo());
+            $matcher = $this->compiledMatcher !== null
+                ? new CompiledUrlMatcher($this->compiledMatcher, $this->context)
+                : new UrlMatcher($this->getRoutes(), $this->context);
+
+            return $matcher->match($request->getPathInfo());
         } catch (ResourceNotFoundException) {
             return null;
         }
@@ -434,7 +449,9 @@ class Router
         }
 
         if ($this->urlGenerator === null) {
-            $this->urlGenerator = new UrlGenerator($this->routes, $this->context);
+            $this->urlGenerator = $this->compiledGenerator !== null
+                ? new CompiledUrlGenerator($this->compiledGenerator, $this->context)
+                : new UrlGenerator($this->getRoutes(), $this->context);
         }
 
         return $this->urlGenerator->generate($routeName, $parameters, $referenceType);
@@ -459,7 +476,7 @@ class Router
 
     public function getRoutes(): RouteCollection
     {
-        return $this->routes;
+        return $this->routes ??= $this->buildRouteCollection();
     }
 
     public function clearCache(): bool
@@ -472,13 +489,8 @@ class Router
         }
 
         $ok = true;
-        if (file_exists(self::$cacheFile)) {
-            if (!unlink(self::$cacheFile)) {
-                $ok = false;
-            }
-        }
-        if (file_exists(self::$cacheSigFile)) {
-            if (!unlink(self::$cacheSigFile)) {
+        foreach ([self::$cacheFile, self::$legacyCacheFile, self::$legacyCacheSigFile] as $file) {
+            if (file_exists($file) && !unlink($file)) {
                 $ok = false;
             }
         }
@@ -490,30 +502,133 @@ class Router
         return !defined('FS_DEBUG') || !FS_DEBUG;
     }
 
-    private function cacheRoutes(RouteCollection $routes, string $fingerprint): void
+    /**
+     * Reads the compiled cache. The file is JSON data written by
+     * writeCompiledCache(): it is decoded, never included or unserialized, so
+     * a tampered file in tmp/ can at most produce a cache miss, not run code.
+     */
+    private function loadCompiledCache(string $fingerprint): bool
     {
-        // Verificar si hay closures que impidan la serialización
-        if ($this->hasClosureControllers($routes)) {
-            // No se puede cachear si hay closures
-            return;
+        $data = $this->readCacheFile();
+        $valid = is_array($data) && $this->isValidCacheData($data, $fingerprint);
+
+        if ($valid) {
+            $this->compiledMatcher = $data['matcher'];
+            $this->compiledGenerator = $data['generator'];
+        } elseif (is_file(self::$cacheFile)) {
+            $this->deleteFile(self::$cacheFile);
         }
 
-        $cacheDir = dirname(self::$cacheFile);
-        if (!is_dir($cacheDir)) {
-            @mkdir($cacheDir, 0755, true);
+        return $valid;
+    }
+
+    private function readCacheFile(): mixed
+    {
+        $json = is_file(self::$cacheFile) ? file_get_contents(self::$cacheFile) : false;
+        if ($json === false) {
+            return null;
         }
 
         try {
-            $serialized = serialize($routes);
-            // Usar base64 para evitar problemas de escapado de caracteres especiales
-            $encoded = base64_encode($serialized);
-            $content = "<?php\n// Routes cache generated at " . date('Y-m-d H:i:s') . "\n";
-            $content .= "return unserialize(base64_decode('" . $encoded . "'));\n";
-            @file_put_contents(self::$cacheFile, $content);
-            @file_put_contents(self::$cacheSigFile, $fingerprint);
-        } catch (\Exception $e) {
-            // Si falla la serialización (closures u otros), simplemente no cachear
-            error_log("Router: Unable to cache routes - " . $e->getMessage());
+            return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            error_log('Router: route cache corrupted, regenerating - ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * @param array<mixed> $data
+     */
+    private function isValidCacheData(array $data, string $fingerprint): bool
+    {
+        return ($data['version'] ?? null) === self::CACHE_FORMAT_VERSION
+            && is_string($data['fingerprint'] ?? null)
+            && hash_equals($fingerprint, $data['fingerprint'])
+            && is_array($data['matcher'] ?? null)
+            && is_array($data['generator'] ?? null);
+    }
+
+    /**
+     * Compiles the routes with Symfony's dumpers and stores them atomically.
+     *
+     * Routes that cannot be represented as plain data (closure controllers,
+     * request conditions, object defaults) are not cached: the collection is
+     * then rebuilt on each request, exactly as with FS_DEBUG enabled.
+     */
+    private function writeCompiledCache(RouteCollection $routes, string $fingerprint): void
+    {
+        $compiled = $this->hasClosureControllers($routes) ? null : $this->compileRoutes($routes);
+        if ($compiled === null) {
+            return;
+        }
+
+        $data = [
+            'version' => self::CACHE_FORMAT_VERSION,
+            'fingerprint' => $fingerprint,
+            'matcher' => $compiled['matcher'],
+            'generator' => $compiled['generator'],
+        ];
+
+        try {
+            (new Filesystem())->dumpFile(self::$cacheFile, json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        } catch (\JsonException | IOExceptionInterface $e) {
+            error_log('Router: cannot write route cache - ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * @return array{matcher: array<mixed>, generator: array<mixed>}|null null when the routes cannot be cached as data
+     */
+    private function compileRoutes(RouteCollection $routes): ?array
+    {
+        try {
+            $matcher = (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
+            $generatorDumper = new CompiledUrlGeneratorDumper($routes);
+            $generator = array_merge($generatorDumper->getCompiledRoutes(), $generatorDumper->getCompiledAliases());
+        } catch (\Throwable $e) {
+            error_log('Router: unable to compile routes for the cache - ' . $e->getMessage());
+            return null;
+        }
+
+        $compiled = ['matcher' => $matcher, 'generator' => $generator];
+
+        // Index 4 of the matcher data is the condition checker: a closure when
+        // any route declares a condition, which cannot be stored as data.
+        $cacheable = ($matcher[4] ?? null) === null && self::isPlainData($compiled);
+
+        return $cacheable ? $compiled : null;
+    }
+
+    /**
+     * True when the value contains only scalars, null and arrays, so that it
+     * round-trips through JSON unchanged.
+     */
+    private static function isPlainData(mixed $value): bool
+    {
+        if (!is_array($value)) {
+            return $value === null || is_scalar($value);
+        }
+
+        foreach ($value as $item) {
+            if (!self::isPlainData($item)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function removeLegacyCacheFiles(): void
+    {
+        $this->deleteFile(self::$legacyCacheFile);
+        $this->deleteFile(self::$legacyCacheSigFile);
+    }
+
+    private function deleteFile(string $file): void
+    {
+        if (is_file($file) && !unlink($file)) {
+            error_log('Router: cannot delete ' . $file);
         }
     }
 

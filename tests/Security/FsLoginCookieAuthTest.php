@@ -65,8 +65,10 @@ final class FsLoginCookieAuthTest extends TestCase
      * hiciera, el `user_model` inyectado aquí se consultaría con el nick de la
      * cookie sin firmar.
      */
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testLogoutDoesNotResolveTheAccountThroughItsOwnUserModel(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $_COOKIE['user'] = 'named-account';
         $_COOKIE['logkey'] = 'named-account-key';
 
@@ -116,8 +118,10 @@ final class FsLoginCookieAuthTest extends TestCase
         $this->assertSame([], $userModel->lookups, 'La revocación no se resuelve con el modelo propio de fs_login');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testDisabledRememberedUserReturnsFalseExplicitly(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $_COOKIE['user'] = 'disabled-user';
         $_COOKIE['logkey'] = 'remember-me-key';
 

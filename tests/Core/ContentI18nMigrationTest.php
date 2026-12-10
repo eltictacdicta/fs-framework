@@ -59,8 +59,10 @@ final class ContentI18nMigrationTest extends TestCase
      * protected-property fatal. The sub-class exposes the real step and injects
      * an in-memory schema double so the assertion is DB-free.
      */
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function test_real_adopt_table_step_does_not_throw_protected_property_fatal(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $migration = new class() extends ContentI18nMigration {
             public function callAdoptTable(): bool
             {

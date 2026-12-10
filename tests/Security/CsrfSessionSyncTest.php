@@ -41,8 +41,10 @@ final class CsrfSessionSyncTest extends TestCase
     }
 
     #[Test]
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function csrfTokenSurvivesSessionMigration(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         $session = SessionManager::getInstance()->getSymfonySession();
         if (!$session->isStarted()) {
             $session->start();

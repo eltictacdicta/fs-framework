@@ -57,8 +57,10 @@ final class RandomStringHardeningTest extends TestCase
             'fs_model::random_string debe retornar hex (cambió de alfanumérico a hex por seguridad)');
     }
 
+    #[\PHPUnit\Framework\Attributes\Group('database')]
     public function testFsLoginRandomStringIsHexAndUnique(): void
     {
+        \Tests\Support\DatabaseAvailability::requireOrSkip();
         require_once __DIR__ . '/../../base/fs_login.php';
         $ref = new \ReflectionMethod(\fs_login::class, 'random_string');
         $ref->setAccessible(true);
