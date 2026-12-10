@@ -30,6 +30,11 @@ jobs:
           coverage: none
           tools: none
 
+      # vendor/ is deployed as committed: a composer.lock bump without the
+      # matching vendor/ (e.g. a Dependabot PR) would ship the old code.
+      - name: Check vendor/ matches composer.lock
+        run: php tools/check-vendor-sync.php
+
       - name: Lint core sources
         run: |
           find base controller model src tests config index.php api.php cron.php install.php updater.php maintenance.php \
