@@ -3,6 +3,8 @@
 namespace FSFramework\Core;
 
 use Symfony\Component\Config\FileLocator;
+use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\CompiledUrlGenerator;
@@ -47,7 +49,7 @@ class Router
     public function __construct(string $rootFolder)
     {
         $this->rootFolder = $rootFolder;
-        self::$cacheFile = $rootFolder . '/tmp/routes_compiled.php';
+        self::$cacheFile = $rootFolder . '/tmp/routes_compiled.json';
         self::$legacyCacheFile = $rootFolder . '/tmp/routes_cache.php';
         self::$legacyCacheSigFile = $rootFolder . '/tmp/routes_cache.sig';
         $this->removeLegacyCacheFiles();
@@ -501,40 +503,50 @@ class Router
     }
 
     /**
-     * Reads the compiled cache. The file is plain PHP returning an array of
-     * scalars (written by writeCompiledCache()), never a serialized object
-     * graph: a tampered file cannot smuggle objects through unserialize().
+     * Reads the compiled cache. The file is JSON data written by
+     * writeCompiledCache(): it is decoded, never included or unserialized, so
+     * a tampered file in tmp/ can at most produce a cache miss, not run code.
      */
     private function loadCompiledCache(string $fingerprint): bool
     {
-        if (!is_file(self::$cacheFile)) {
-            return false;
+        $data = $this->readCacheFile();
+        $valid = is_array($data) && $this->isValidCacheData($data, $fingerprint);
+
+        if ($valid) {
+            $this->compiledMatcher = $data['matcher'];
+            $this->compiledGenerator = $data['generator'];
+        } elseif (is_file(self::$cacheFile)) {
+            $this->deleteFile(self::$cacheFile);
+        }
+
+        return $valid;
+    }
+
+    private function readCacheFile(): mixed
+    {
+        $json = is_file(self::$cacheFile) ? file_get_contents(self::$cacheFile) : false;
+        if ($json === false) {
+            return null;
         }
 
         try {
-            // include (no include_once): un segundo Router en el mismo proceso
-            // recibiría true en vez de los datos y reconstruiría las rutas.
-            $data = include self::$cacheFile;
-        } catch (\Throwable $e) {
-            error_log('Router: route cache unreadable, regenerating - ' . $e->getMessage());
-            $this->deleteFile(self::$cacheFile);
-            return false;
+            return json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            error_log('Router: route cache corrupted, regenerating - ' . $e->getMessage());
+            return null;
         }
+    }
 
-        if (!is_array($data)
-            || ($data['version'] ?? null) !== self::CACHE_FORMAT_VERSION
-            || !is_string($data['fingerprint'] ?? null)
-            || !hash_equals($fingerprint, $data['fingerprint'])
-            || !is_array($data['matcher'] ?? null)
-            || !is_array($data['generator'] ?? null)) {
-            $this->deleteFile(self::$cacheFile);
-            return false;
-        }
-
-        $this->compiledMatcher = $data['matcher'];
-        $this->compiledGenerator = $data['generator'];
-
-        return true;
+    /**
+     * @param array<mixed> $data
+     */
+    private function isValidCacheData(array $data, string $fingerprint): bool
+    {
+        return ($data['version'] ?? null) === self::CACHE_FORMAT_VERSION
+            && is_string($data['fingerprint'] ?? null)
+            && hash_equals($fingerprint, $data['fingerprint'])
+            && is_array($data['matcher'] ?? null)
+            && is_array($data['generator'] ?? null);
     }
 
     /**
@@ -546,83 +558,65 @@ class Router
      */
     private function writeCompiledCache(RouteCollection $routes, string $fingerprint): void
     {
-        if ($this->hasClosureControllers($routes)) {
-            return;
-        }
-
-        try {
-            $matcher = (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
-            $generatorDumper = new CompiledUrlGeneratorDumper($routes);
-            $generator = array_merge($generatorDumper->getCompiledRoutes(), $generatorDumper->getCompiledAliases());
-        } catch (\Throwable $e) {
-            error_log('Router: unable to compile routes for the cache - ' . $e->getMessage());
-            return;
-        }
-
-        // Index 4 is the condition checker: a closure when any route declares a
-        // condition. It cannot be exported as data, so such collections are not cached.
-        if (($matcher[4] ?? null) !== null) {
+        $compiled = $this->hasClosureControllers($routes) ? null : $this->compileRoutes($routes);
+        if ($compiled === null) {
             return;
         }
 
         $data = [
             'version' => self::CACHE_FORMAT_VERSION,
             'fingerprint' => $fingerprint,
-            'matcher' => $matcher,
-            'generator' => $generator,
+            'matcher' => $compiled['matcher'],
+            'generator' => $compiled['generator'],
         ];
 
-        if (!self::isPlainData($data)) {
-            return;
+        try {
+            (new Filesystem())->dumpFile(self::$cacheFile, json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
+        } catch (\JsonException | IOExceptionInterface $e) {
+            error_log('Router: cannot write route cache - ' . $e->getMessage());
         }
-
-        $content = "<?php\n// Routes cache generated at " . date('Y-m-d H:i:s') . "\n"
-            . 'return ' . var_export($data, true) . ";\n";
-
-        $this->writeFileAtomically(self::$cacheFile, $content);
     }
 
     /**
-     * True when the value contains only scalars, null and arrays, so that
-     * var_export() produces data and never a __set_state() call.
+     * @return array{matcher: array<mixed>, generator: array<mixed>}|null null when the routes cannot be cached as data
+     */
+    private function compileRoutes(RouteCollection $routes): ?array
+    {
+        try {
+            $matcher = (new CompiledUrlMatcherDumper($routes))->getCompiledRoutes();
+            $generatorDumper = new CompiledUrlGeneratorDumper($routes);
+            $generator = array_merge($generatorDumper->getCompiledRoutes(), $generatorDumper->getCompiledAliases());
+        } catch (\Throwable $e) {
+            error_log('Router: unable to compile routes for the cache - ' . $e->getMessage());
+            return null;
+        }
+
+        $compiled = ['matcher' => $matcher, 'generator' => $generator];
+
+        // Index 4 of the matcher data is the condition checker: a closure when
+        // any route declares a condition, which cannot be stored as data.
+        $cacheable = ($matcher[4] ?? null) === null && self::isPlainData($compiled);
+
+        return $cacheable ? $compiled : null;
+    }
+
+    /**
+     * True when the value contains only scalars, null and arrays, so that it
+     * round-trips through JSON unchanged.
      */
     private static function isPlainData(mixed $value): bool
     {
-        if (is_array($value)) {
-            foreach ($value as $item) {
-                if (!self::isPlainData($item)) {
-                    return false;
-                }
+        if (!is_array($value)) {
+            return $value === null || is_scalar($value);
+        }
+
+        foreach ($value as $item) {
+            if (!self::isPlainData($item)) {
+                return false;
             }
-            return true;
         }
 
-        return $value === null || is_scalar($value);
-    }
-
-    private function writeFileAtomically(string $file, string $content): void
-    {
-        $dir = dirname($file);
-        if (!is_dir($dir) && !mkdir($dir, 0755, true) && !is_dir($dir)) {
-            error_log('Router: cannot create cache directory ' . $dir);
-            return;
-        }
-
-        $tmp = tempnam($dir, 'routes_');
-        if ($tmp === false) {
-            error_log('Router: cannot create a temporary cache file in ' . $dir);
-            return;
-        }
-
-        if (file_put_contents($tmp, $content) === false || !chmod($tmp, 0644) || !rename($tmp, $file)) {
-            error_log('Router: cannot write route cache ' . $file);
-            $this->deleteFile($tmp);
-            return;
-        }
-
-        if (function_exists('opcache_invalidate')) {
-            opcache_invalidate($file, true);
-        }
+        return true;
     }
 
     private function removeLegacyCacheFiles(): void

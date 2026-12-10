@@ -57,17 +57,17 @@ PHP);
     #[Test]
     public function firstRequestWritesACompiledPlainDataCache(): void
     {
-        new Router($this->root);
+        $router = new Router($this->root);
+        self::assertNotNull($router->match(Request::create('/demo/1')));
 
-        $file = $this->root . '/tmp/routes_compiled.php';
+        $file = $this->cacheFile();
         self::assertFileExists($file);
 
         $content = (string) file_get_contents($file);
+        self::assertStringNotContainsString('<?php', $content, 'The cache must be data, never executable PHP');
         self::assertStringNotContainsString('unserialize', $content);
-        self::assertStringNotContainsString('__set_state', $content);
 
-        $data = include $file;
-        self::assertIsArray($data);
+        $data = $this->readCache();
         self::assertArrayHasKey('matcher', $data);
         self::assertArrayHasKey('generator', $data);
         self::assertArrayHasKey('demo_show', $data['generator']);
@@ -101,7 +101,7 @@ PHP);
     #[Test]
     public function getRoutesStillReturnsTheFullCollectionWhenServedFromCache(): void
     {
-        new Router($this->root);
+        $this->warmCache();
         $cached = new Router($this->root);
 
         self::assertNotNull($cached->getRoutes()->get('demo_show'));
@@ -111,8 +111,10 @@ PHP);
     #[Test]
     public function aStaleOrTamperedCacheIsDiscardedAndRebuilt(): void
     {
-        $file = $this->root . '/tmp/routes_compiled.php';
-        file_put_contents($file, "<?php\nreturn ['version' => 1, 'fingerprint' => 'bogus', 'matcher' => [], 'generator' => []];\n");
+        file_put_contents(
+            $this->cacheFile(),
+            json_encode(['version' => 1, 'fingerprint' => 'bogus', 'matcher' => [], 'generator' => []])
+        );
 
         $router = new Router($this->root);
 
@@ -120,8 +122,18 @@ PHP);
         self::assertNotNull($params);
         self::assertSame('demo_show', $params['_route']);
 
-        $data = include $file;
-        self::assertNotSame('bogus', $data['fingerprint']);
+        self::assertNotSame('bogus', $this->readCache()['fingerprint']);
+    }
+
+    #[Test]
+    public function aCorruptedCacheIsDiscardedAndRebuilt(): void
+    {
+        file_put_contents($this->cacheFile(), '{not json');
+
+        $router = new Router($this->root);
+
+        self::assertNotNull($router->match(Request::create('/demo/1')));
+        self::assertIsArray($this->readCache()['matcher']);
     }
 
     #[Test]
@@ -130,10 +142,36 @@ PHP);
         file_put_contents($this->root . '/tmp/routes_cache.php', "<?php\nreturn unserialize(base64_decode(''));\n");
         file_put_contents($this->root . '/tmp/routes_cache.sig', 'x');
 
-        new Router($this->root);
+        $this->warmCache();
 
         self::assertFileDoesNotExist($this->root . '/tmp/routes_cache.php');
         self::assertFileDoesNotExist($this->root . '/tmp/routes_cache.sig');
+    }
+
+    private function cacheFile(): string
+    {
+        return $this->root . '/tmp/routes_compiled.json';
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function readCache(): array
+    {
+        $data = json_decode((string) file_get_contents($this->cacheFile()), true, 512, JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
+    }
+
+    /**
+     * Builds the routes once so the compiled cache exists on disk.
+     */
+    private function warmCache(): void
+    {
+        $router = new Router($this->root);
+        self::assertNotNull($router->match(Request::create('/demo/1')), 'The warm-up router must resolve the demo route');
+        self::assertFileExists($this->cacheFile());
     }
 
     private function removeTree(string $dir): void

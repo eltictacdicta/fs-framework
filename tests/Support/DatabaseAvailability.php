@@ -55,6 +55,9 @@ final class DatabaseAvailability
         return self::$available;
     }
 
+    /**
+     * Sets self::$reason and returns false on the first check that fails.
+     */
     private static function probe(): bool
     {
         if (!defined('FS_DB_HOST') || !defined('FS_DB_PORT')) {
@@ -65,8 +68,15 @@ final class DatabaseAvailability
         $host = (string) FS_DB_HOST;
         $port = (int) FS_DB_PORT;
 
-        // Fast TCP probe first: an unresolvable host or closed port must not
-        // cost a full driver timeout on every guarded test.
+        return self::portIsOpen($host, $port) && self::credentialsAreAccepted($host, $port);
+    }
+
+    /**
+     * Fast TCP probe: an unresolvable host or closed port must not cost a full
+     * driver timeout on every guarded test.
+     */
+    private static function portIsOpen(string $host, int $port): bool
+    {
         $errno = 0;
         $errstr = '';
         $socket = @fsockopen($host, $port, $errno, $errstr, 1.0);
@@ -74,26 +84,38 @@ final class DatabaseAvailability
             self::$reason = sprintf('%s:%d unreachable: %s', $host, $port, $errstr !== '' ? $errstr : 'error ' . $errno);
             return false;
         }
-        fclose($socket);
 
-        if (defined('FS_DB_TYPE') && strtoupper((string) FS_DB_TYPE) === 'MYSQL' && class_exists(\mysqli::class)) {
-            $driver = new \mysqli_driver();
-            $previousMode = $driver->report_mode;
-            $driver->report_mode = MYSQLI_REPORT_OFF;
-            try {
-                $link = mysqli_init();
-                $link->options(MYSQLI_OPT_CONNECT_TIMEOUT, 2);
-                $ok = @$link->real_connect($host, (string) FS_DB_USER, (string) FS_DB_PASS, (string) FS_DB_NAME, $port);
-                if (!$ok) {
-                    self::$reason = 'MySQL login failed: ' . mysqli_connect_error();
-                    return false;
-                }
-                $link->close();
-            } finally {
-                $driver->report_mode = $previousMode;
-            }
+        fclose($socket);
+        return true;
+    }
+
+    /**
+     * MySQL only: checks the configured user can log in. Other engines are
+     * considered available once their port answers.
+     */
+    private static function credentialsAreAccepted(string $host, int $port): bool
+    {
+        $isMysql = defined('FS_DB_TYPE') && strtoupper((string) FS_DB_TYPE) === 'MYSQL' && class_exists(\mysqli::class);
+        if (!$isMysql) {
+            return true;
         }
 
-        return true;
+        $driver = new \mysqli_driver();
+        $previousMode = $driver->report_mode;
+        $driver->report_mode = MYSQLI_REPORT_OFF;
+        try {
+            $link = mysqli_init();
+            $link->options(MYSQLI_OPT_CONNECT_TIMEOUT, 2);
+            $ok = @$link->real_connect($host, (string) FS_DB_USER, (string) FS_DB_PASS, (string) FS_DB_NAME, $port);
+            if ($ok) {
+                $link->close();
+            } else {
+                self::$reason = 'MySQL login failed: ' . mysqli_connect_error();
+            }
+        } finally {
+            $driver->report_mode = $previousMode;
+        }
+
+        return (bool) $ok;
     }
 }
