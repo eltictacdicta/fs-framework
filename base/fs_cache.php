@@ -73,7 +73,9 @@ class fs_cache
      * PSR-6 rechaza las claves con "{}()/\@:", pero los llamadores legacy
      * construyen claves con texto libre (p. ej. términos de búsqueda). Las
      * claves válidas se dejan intactas; las demás se sustituyen por una versión
-     * saneada más un hash para que no colisionen.
+     * saneada más un hash para que no colisionen. El hash solo distingue
+     * claves (no protege ningún dato); se usa SHA-256 para no depender de un
+     * algoritmo débil.
      *
      * @param mixed $key
      */
@@ -84,7 +86,7 @@ class fs_cache
             return $key;
         }
 
-        return preg_replace('/[{}()\/\\\\@:]/', '_', $key) . '.' . sha1($key);
+        return preg_replace('/[{}()\/\\\\@:]/', '_', $key) . '.' . hash('sha256', $key);
     }
 
     public function error()
