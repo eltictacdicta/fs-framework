@@ -592,8 +592,7 @@ final class fs_maintenance_mode
         }
 
         // El id llega de una cookie y se pasa a session_id(): validar forma y
-        // charset antes evita fijar un id arbitrario. `use_strict_mode` sólo lo
-        // activa SessionManager, que en este punto todavía no corrió.
+        // charset antes evita fijar un id arbitrario.
         // Mismo patrón con el que SessionManager valida un id recibido.
         if (preg_match('/^[a-zA-Z0-9,-]{22,250}$/', $sessionId) !== 1) {
             return [];
@@ -606,16 +605,33 @@ final class fs_maintenance_mode
         session_name($sessionName);
         session_id($sessionId);
 
-        if (PHP_VERSION_ID >= 70100) {
+        // Lectura estricta y sin cookies: use_strict_mode hace que PHP descarte
+        // un id que no corresponde a ninguna sesión existente (en vez de
+        // adoptarlo), y use_cookies=0 impide que ese descarte emita una
+        // Set-Cookie con un id nuevo. Se restauran después porque las opciones
+        // de session_start() persisten durante la petición y SessionManager
+        // arranca luego la sesión real con su propia configuración.
+        $previousIni = [
+            'session.use_strict_mode' => ini_get('session.use_strict_mode'),
+            'session.use_cookies' => ini_get('session.use_cookies'),
+        ];
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_cookies', '0');
+
+        try {
             @session_start(['read_and_close' => true]);
-        } else {
-            @session_start();
-        }
 
-        $session = is_array($_SESSION ?? null) ? $_SESSION : [];
+            $session = is_array($_SESSION ?? null) ? $_SESSION : [];
 
-        if (session_status() === PHP_SESSION_ACTIVE) {
-            session_write_close();
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
+        } finally {
+            foreach ($previousIni as $directive => $value) {
+                if ($value !== false) {
+                    ini_set($directive, $value);
+                }
+            }
         }
 
         return $session;

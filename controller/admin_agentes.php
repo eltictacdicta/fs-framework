@@ -276,7 +276,7 @@ class admin_agentes extends \FSFramework\Controller\HtmxCrudController
             \FSFramework\Security\SessionManager::getInstance();
         }
 
-        $key = 'petition_' . md5($petitionId);
+        $key = 'petition_' . hash('sha256', $petitionId);
         if (isset($_SESSION[$key])) {
             return true;
         }

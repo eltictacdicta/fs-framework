@@ -491,7 +491,9 @@ class fs_mysql extends fs_db_engine
     private static function logDebug(string $message): void
     {
         if (defined('FS_DEBUG') && FS_DEBUG) {
-            error_log('FS_DEBUG: ' . $message);
+            // The message can carry SQL with user data: escape line breaks and
+            // control characters so it cannot forge extra log entries.
+            error_log('FS_DEBUG: ' . addcslashes($message, "\0..\37\177"));
         }
     }
 

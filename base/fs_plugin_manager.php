@@ -154,7 +154,9 @@ class fs_plugin_manager
         }
 
         if (defined('FS_DEBUG') && FS_DEBUG) {
-            error_log("Plugin audit: $action on $pluginName");
+            // The plugin name can come from an uploaded ZIP: escape control
+            // characters so it cannot forge extra log entries.
+            error_log('Plugin audit: ' . addcslashes($action . ' on ' . $pluginName, "\0..\37\177"));
         }
     }
 
