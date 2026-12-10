@@ -34,9 +34,13 @@ final class FsUserAgentAssignmentDbStub
     /** @var list<string> */
     public array $selectSql = [];
 
+    /** @var list<array<int, mixed>> */
+    public array $selectParams = [];
+
     public function select(string $sql, array $params = []): array|false
     {
         $this->selectSql[] = $sql;
+        $this->selectParams[] = $params;
 
         return $this->selectResult;
     }
@@ -52,6 +56,11 @@ final class FsUserAgentAssignmentDbStub
         }
 
         return "'" . addslashes((string) $value) . "'";
+    }
+
+    public function bind_value($value): mixed
+    {
+        return is_bool($value) ? ($value ? 1 : 0) : $value;
     }
 }
 
@@ -160,7 +169,8 @@ final class FsUserAgentAssignmentTest extends TestCase
         $user->codagente = 'A1';
 
         self::assertTrue($user->test());
-        self::assertStringContainsString("nick != 'user1'", $db->selectSql[0]);
+        self::assertStringContainsString('nick != ?', $db->selectSql[0]);
+        self::assertSame(['A1', 'user1'], $db->selectParams[0]);
     }
 
     #[Test]

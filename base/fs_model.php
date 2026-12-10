@@ -275,6 +275,17 @@ abstract class fs_model
     }
 
     /**
+     * Valor para un parámetro enlazado (?), con las mismas conversiones que
+     * var2str(). Ver fs_db2::bind_value().
+     * @param mixed $val
+     * @return string|int|float|null
+     */
+    public function bind_value($val)
+    {
+        return $this->db->bind_value($val);
+    }
+
+    /**
      * Convierte una variable con contenido binario a texto.
      * Lo hace en base64.
      * @param mixed $val

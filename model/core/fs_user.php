@@ -612,7 +612,7 @@ class fs_user extends \fs_model
 
     public function get($nick = '')
     {
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE nick = " . $this->var2str($nick) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE nick = ?;", [$this->bind_value($nick)]);
         if ($data) {
             return new \fs_user($data[0]);
         }
@@ -626,7 +626,7 @@ class fs_user extends \fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE nick = " . $this->var2str($this->nick) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE nick = ?;", [$this->bind_value($this->nick)]);
     }
 
     public function test()
@@ -646,10 +646,8 @@ class fs_user extends \fs_model
 
         if (!empty($this->email)) {
             $this->email = trim(mb_strtolower($this->email, 'UTF8'));
-            $sql = "SELECT nick FROM " . $this->table_name
-                . " WHERE lower(email) = " . $this->var2str($this->email)
-                . " AND nick != " . $this->var2str($this->nick) . ";";
-            $data = $this->db->select($sql);
+            $sql = "SELECT nick FROM " . $this->table_name . " WHERE lower(email) = ? AND nick != ?;";
+            $data = $this->db->select($sql, [$this->bind_value($this->email), $this->bind_value($this->nick)]);
             if ($data) {
                 $this->new_error_msg("El email ya está en uso por otro usuario.");
                 return FALSE;
@@ -659,10 +657,8 @@ class fs_user extends \fs_model
         // Un agente solo puede estar ligado a un único usuario no-admin. La única
         // combinación de dos usuarios admitida es {1 admin + 1 usuario normal}.
         if (!empty($this->codagente)) {
-            $sql = "SELECT nick, admin FROM " . $this->table_name
-                . " WHERE codagente = " . $this->var2str($this->codagente)
-                . " AND nick != " . $this->var2str($this->nick) . ";";
-            $otros = $this->db->select($sql) ?: [];
+            $sql = "SELECT nick, admin FROM " . $this->table_name . " WHERE codagente = ? AND nick != ?;";
+            $otros = $this->db->select($sql, [$this->bind_value($this->codagente), $this->bind_value($this->nick)]) ?: [];
 
             if (count($otros) >= 2) {
                 $this->new_error_msg('Este agente ya está asignado a dos usuarios. Solo se admite un administrador y un usuario normal.');
@@ -691,43 +687,35 @@ class fs_user extends \fs_model
             }
             $this->clean_cache();
 
+            $columns = [
+                'password' => $this->password,
+                'email' => $this->email,
+                'log_key' => $this->log_key,
+                'codagente' => $this->codagente,
+                'admin' => $this->admin,
+                'enabled' => $this->enabled,
+                'last_login' => $this->last_login,
+                'last_login_time' => $this->last_login_time,
+                'last_ip' => $this->last_ip,
+                'last_browser' => $this->last_browser,
+                'fs_page' => $this->fs_page,
+                'css' => $this->css,
+                'reset_token' => $this->reset_token,
+                'reset_token_expires' => $this->reset_token_expires,
+            ];
+            $params = array_map([$this, 'bind_value'], array_values($columns));
+
             if ($this->exists()) {
-                $sql = "UPDATE " . $this->table_name . " SET password = " . $this->var2str($this->password)
-                    . ", email = " . $this->var2str($this->email)
-                    . ", log_key = " . $this->var2str($this->log_key)
-                    . ", codagente = " . $this->var2str($this->codagente)
-                    . ", admin = " . $this->var2str($this->admin)
-                    . ", enabled = " . $this->var2str($this->enabled)
-                    . ", last_login = " . $this->var2str($this->last_login)
-                    . ", last_ip = " . $this->var2str($this->last_ip)
-                    . ", last_browser = " . $this->var2str($this->last_browser)
-                    . ", last_login_time = " . $this->var2str($this->last_login_time)
-                    . ", fs_page = " . $this->var2str($this->fs_page)
-                    . ", css = " . $this->var2str($this->css)
-                    . ", reset_token = " . $this->var2str($this->reset_token)
-                    . ", reset_token_expires = " . $this->var2str($this->reset_token_expires)
-                    . "  WHERE nick = " . $this->var2str($this->nick) . ";";
+                $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
+                $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE nick = ?;";
+                $params[] = $this->bind_value($this->nick);
             } else {
-                $sql = "INSERT INTO " . $this->table_name . " (nick,password,email,log_key,codagente,admin,enabled,
-               last_login,last_login_time,last_ip,last_browser,fs_page,css,reset_token,reset_token_expires) VALUES
-               (" . $this->var2str($this->nick)
-                    . "," . $this->var2str($this->password)
-                    . "," . $this->var2str($this->email)
-                    . "," . $this->var2str($this->log_key)
-                    . "," . $this->var2str($this->codagente)
-                    . "," . $this->var2str($this->admin)
-                    . "," . $this->var2str($this->enabled)
-                    . "," . $this->var2str($this->last_login)
-                    . "," . $this->var2str($this->last_login_time)
-                    . "," . $this->var2str($this->last_ip)
-                    . "," . $this->var2str($this->last_browser)
-                    . "," . $this->var2str($this->fs_page)
-                    . "," . $this->var2str($this->css)
-                    . "," . $this->var2str($this->reset_token)
-                    . "," . $this->var2str($this->reset_token_expires) . ");";
+                $sql = "INSERT INTO " . $this->table_name . " (nick, " . implode(', ', array_keys($columns)) . ")"
+                    . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
+                array_unshift($params, $this->bind_value($this->nick));
             }
 
-            return $this->db->exec($sql);
+            return $this->db->exec($sql, NULL, $params);
         }
 
         return FALSE;
@@ -737,7 +725,7 @@ class fs_user extends \fs_model
     {
         $this->clean_cache();
         \FSFramework\Security\RememberMeTokens::revokeAll((string) $this->nick);
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE nick = " . $this->var2str($this->nick) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE nick = ?;", NULL, [$this->bind_value($this->nick)]);
     }
 
     public function clean_cache($full = FALSE)
@@ -804,8 +792,7 @@ class fs_user extends \fs_model
             return FALSE;
         }
 
-        $data = $this->db->select("SELECT * FROM " . $this->table_name
-            . " WHERE lower(email) = " . $this->var2str($email) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE lower(email) = ?;", [$this->bind_value($email)]);
         if ($data) {
             return new \fs_user($data[0]);
         }

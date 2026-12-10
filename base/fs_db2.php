@@ -186,6 +186,64 @@ class fs_db2
             return $val ? 'TRUE' : 'FALSE';
         }
 
+        $date = $this->parseLegacyDate((string) $val);
+        if ($date !== FALSE) {
+            return $date === NULL ? 'NULL' : "'" . $date . "'";
+        }
+
+        return "'" . $this->escape_string($val) . "'";
+    }
+
+    /**
+     * Convierte una variable en un valor para un parámetro enlazado (?).
+     *
+     * Es la contrapartida de var2str() para consultas preparadas: aplica las
+     * mismas conversiones (NULL, booleanos, fechas d-m-Y) pero devuelve el
+     * valor sin comillas ni escapado, porque el driver lo envía aparte del SQL.
+     * Los booleanos no se pueden pasar tal cual: false se convertiría en ''
+     * y una columna booleana lo rechaza (MySQL estricto y PostgreSQL).
+     *
+     * @param mixed $val
+     * @return string|int|float|null
+     */
+    public function bind_value($val)
+    {
+        if (!$this->connected()) {
+            $this->connect();
+        }
+
+        if (is_null($val)) {
+            return NULL;
+        }
+
+        if (is_bool($val)) {
+            if (strtolower(FS_DB_TYPE) == 'mysql') {
+                return $val ? 1 : 0;
+            }
+
+            return $val ? 'true' : 'false';
+        }
+
+        if (is_int($val) || is_float($val)) {
+            return $val;
+        }
+
+        $date = $this->parseLegacyDate((string) $val);
+        if ($date !== FALSE) {
+            return $date;
+        }
+
+        return (string) $val;
+    }
+
+    /**
+     * Fecha o fecha-hora en formato d-m-Y [H:i:s] convertida al estilo del motor.
+     *
+     * @return string|null|false Fecha convertida, NULL si tiene el formato
+     *                           pero no es válida, FALSE si no es una fecha.
+     */
+    private function parseLegacyDate(string $val)
+    {
         if (preg_match('/^([0-9]{1,2})-([0-9]{1,2})-([0-9]{4})$/i', $val, $matches)) {
             return $this->parseDateValue($matches);
         }
@@ -194,10 +252,10 @@ class fs_db2
             return $this->parseDateTimeValue($matches);
         }
 
-        return "'" . $this->escape_string($val) . "'";
+        return FALSE;
     }
 
-    private function parseDateValue(array $matches): string
+    private function parseDateValue(array $matches): ?string
     {
         $normalized = sprintf('%02d-%02d-%04d', $matches[1], $matches[2], $matches[3]);
         $date = DateTime::createFromFormat('!d-m-Y', $normalized);
@@ -207,13 +265,13 @@ class fs_db2
             && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
             && $date->format('d-m-Y') === $normalized
         ) {
-            return "'" . $date->format($this->date_style()) . "'";
+            return $date->format($this->date_style());
         }
 
-        return 'NULL';
+        return NULL;
     }
 
-    private function parseDateTimeValue(array $matches): string
+    private function parseDateTimeValue(array $matches): ?string
     {
         $normalized = sprintf(
             '%02d-%02d-%04d %02d:%02d:%02d',
@@ -231,10 +289,10 @@ class fs_db2
             && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))
             && $date->format('d-m-Y H:i:s') === $normalized
         ) {
-            return "'" . $date->format($this->date_style() . ' H:i:s') . "'";
+            return $date->format($this->date_style() . ' H:i:s');
         }
 
-        return 'NULL';
+        return NULL;
     }
 
     /**

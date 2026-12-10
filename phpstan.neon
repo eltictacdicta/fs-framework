@@ -31,12 +31,6 @@ parameters:
         - controller/admin_orden_menu.php
         - controller/password_reset.php
     ignoreErrors:
-        # RestoresLegacyDbStatics is a shared helper for plugin test suites
-        # (plugins/*/tests), which are outside this core profile. Inside tests/
-        # no class uses it yet, so PHPStan reports it as unused and skips it.
-        -
-            identifier: trait.unused
-            path: tests/Support/RestoresLegacyDbStatics.php
         # Symbols from optional plugins (separate gitignored repos) are unknown to
         # PHPStan when the plugin is not installed; runtime guards handle absence.
         -
