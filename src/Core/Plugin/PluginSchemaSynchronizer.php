@@ -140,6 +140,7 @@ final class PluginSchemaSynchronizer
         }
 
         foreach ($syncResult['changes'] as $change) {
+            $change = (string) $change;
             if ($change !== '') {
                 $result['changes'][] = $change;
             }

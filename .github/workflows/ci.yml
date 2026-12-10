@@ -71,6 +71,15 @@ jobs:
           coverage: none
           tools: composer:v2
 
+      # The core profile scans src/ and tests/, which reference these plugins
+      # (separate repositories, gitignored here). Without them PHPStan reports
+      # missing files and classes that exist in every real installation.
+      - name: Checkout plugins referenced by the core
+        run: |
+          for plugin in system_updater legacy_support catalogo_core; do
+            git clone --depth 1 "https://github.com/${{ github.repository_owner }}/${plugin}.git" "plugins/${plugin}"
+          done
+
       - name: Cache dev-tools
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
