@@ -42,6 +42,11 @@ parameters:
         -
             identifier: return.type
             path: src/Core/Plugin/PluginEnableOrchestrator.php
+        # RESETS names catalogo_core models: unknown in core scope, so PHPStan sees
+        # class_exists() as always false; at runtime they exist when the plugin loads.
+        -
+            identifier: function.impossibleType
+            path: tests/Support/RequestStaticsResetExtension.php
         # SelectLimitCastingTest asserts that a hostile LIMIT/OFFSET (a string
         # with SQL in it) is coerced to an integer by the driver. Passing ints
         # would delete the very behaviour under test, so the mismatch between

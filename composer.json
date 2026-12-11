@@ -20,7 +20,7 @@
         "symfony/security-csrf": "^7.4",
         "symfony/event-dispatcher": "^7.4",
         "symfony/validator": "^7.4",
-        "phpmailer/phpmailer": "^6.0",
+        "phpmailer/phpmailer": "^7.4",
         "phpoffice/phpspreadsheet": "^2.0",
         "twig/twig": "^3.0",
         "symfony/dependency-injection": "^7.4",
