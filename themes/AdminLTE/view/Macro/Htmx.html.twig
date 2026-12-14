@@ -34,6 +34,8 @@
  *     on document.documentElement BEFORE htmx initializes (D2). The
  *     deferred asset below therefore sees the inherited headers on
  *     every request it issues, including after body swaps.
+ *     The same script re-binds the AdminLTE sidebar tree after every
+ *     swap, so whole-<body> swaps keep the menu working.
  *  2. One nonce'd, deferred <script> tag for the vendored htmx asset.
  *
  * The token comes from csrf_token() — the same session token that
@@ -82,6 +84,16 @@
             'hx-headers:inherited',
             JSON.stringify({ 'X-CSRF-TOKEN': '{{ csrf_token() }}' })
         );
+        // AdminLTE binds the sidebar tree on window load, to its <ul>. A view
+        // that swaps the whole <body> (hx-target="body"; htmx 4 keeps <body>
+        // and replaces its children) brings a new <ul> without that binding:
+        // section links (href="#") stop opening and navigate to «#». Re-bind
+        // after every swap; $.fn.tree() skips trees already initialised.
+        document.addEventListener('htmx:after:settle', function () {
+            if (window.jQuery && window.jQuery.fn.tree) {
+                window.jQuery('[data-widget="tree"]').tree();
+            }
+        });
     </script>
     <script src="view/js/htmx.min.js" {{ csp_nonce_attr() }} defer></script>
 {% endmacro %}
