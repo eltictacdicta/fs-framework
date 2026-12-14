@@ -59,4 +59,21 @@ class SqlSanitizerTest extends TestCase
 
         SqlSanitizer::prepareForExecution('SELECT * FROM fs_users WHERE nick = ?', ['admin', 'extra']);
     }
+
+    #[Test]
+    public function testPrepareTemplateChecksThePlaceholderCountWithoutTheValues(): void
+    {
+        self::assertSame('SELECT * FROM fs_users WHERE nick = ?', SqlSanitizer::prepareTemplate("  SELECT * FROM fs_users WHERE nick = ?\n", 1));
+        self::assertSame("SELECT '¿qué?'", SqlSanitizer::prepareTemplate("SELECT '¿qué?'", 0), 'sin parámetros no se cuentan');
+
+        $this->expectException(\InvalidArgumentException::class);
+        SqlSanitizer::prepareTemplate('SELECT * FROM fs_users WHERE nick = ?', 2);
+    }
+
+    #[Test]
+    public function testPrepareTemplateRejectsAnEmptyQuery(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        SqlSanitizer::prepareTemplate('   ', 0);
+    }
 }

@@ -59,6 +59,9 @@ final class PageDbStub
     /** @var list<string> */
     public array $executedSql = [];
 
+    /** @var list<list<mixed>> */
+    public array $executedParams = [];
+
     public function select(string $sql, array $params = []): array|false
     {
         return $this->selectResult;
@@ -67,7 +70,13 @@ final class PageDbStub
     public function exec(string $sql, mixed $transaction = null, array $params = [], bool $batch = false): bool
     {
         $this->executedSql[] = $sql;
+        $this->executedParams[] = $params;
         return true;
+    }
+
+    public function bind_value(mixed $value): mixed
+    {
+        return is_bool($value) ? ($value ? 1 : 0) : $value;
     }
 
     public function var2str(mixed $value): string
@@ -194,8 +203,40 @@ final class FsPageAdminOnlyTest extends TestCase
 
         self::assertTrue($page->save());
         self::assertCount(1, $db->executedSql);
-        self::assertStringContainsString('admin_only', $db->executedSql[0]);
-        self::assertStringContainsString('TRUE', $db->executedSql[0]);
+        self::assertSame(
+            'INSERT INTO fs_pages (name, title, folder, version, show_on_menu, important, admin_only, orden) VALUES (?, ?, ?, ?, ?, ?, ?, ?);',
+            $db->executedSql[0]
+        );
+        self::assertSame('test_page', $db->executedParams[0][0]);
+        self::assertSame(1, $db->executedParams[0][6], 'admin_only=true se enlaza como 1');
+    }
+
+    #[Test]
+    public function updateBindsEveryValueAndTheNameLast(): void
+    {
+        $db = new PageDbStub();
+        $db->selectResult = [['name' => 'test_page']];
+        $page = $this->makePage($db, new PageCacheStub(), self::pageData(['title' => "x'); drop table fs_pages; --"]));
+
+        self::assertTrue($page->save());
+        self::assertSame(
+            'UPDATE fs_pages SET title = ?, folder = ?, version = ?, show_on_menu = ?, important = ?, admin_only = ?, orden = ? WHERE name = ?;',
+            $db->executedSql[0]
+        );
+        self::assertSame("x'); drop table fs_pages; --", $db->executedParams[0][0]);
+        self::assertSame('test_page', end($db->executedParams[0]));
+    }
+
+    #[Test]
+    public function deleteBindsTheName(): void
+    {
+        $db = new PageDbStub();
+        $page = $this->makePage($db, new PageCacheStub(), self::pageData());
+
+        $page->delete();
+
+        self::assertSame(['DELETE FROM fs_pages WHERE name = ?;'], $db->executedSql);
+        self::assertSame([['test_page']], $db->executedParams);
     }
 
     #[Test]
@@ -212,8 +253,8 @@ final class FsPageAdminOnlyTest extends TestCase
         self::assertTrue($page->save());
         self::assertCount(1, $db->executedSql);
         self::assertStringContainsString('UPDATE', $db->executedSql[0]);
-        self::assertStringContainsString('admin_only', $db->executedSql[0]);
-        self::assertStringContainsString('FALSE', $db->executedSql[0]);
+        self::assertStringContainsString('admin_only = ?', $db->executedSql[0]);
+        self::assertSame(0, $db->executedParams[0][5], 'admin_only=false se enlaza como 0');
     }
 
     #[Test]

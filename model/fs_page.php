@@ -155,12 +155,12 @@ class fs_page extends fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?;", [$this->bind_value($this->name)]);
     }
 
     public function get($name)
     {
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($name) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?;", [$this->bind_value($name)]);
         if ($data) {
             return new fs_page($data[0]);
         }
@@ -172,34 +172,35 @@ class fs_page extends fs_model
     {
         $this->clean_cache();
 
+        // Valores siempre como parámetros, nunca dentro del SQL.
+        $columns = [
+            'title' => $this->title,
+            'folder' => $this->folder,
+            'version' => $this->version,
+            'show_on_menu' => $this->show_on_menu,
+            'important' => $this->important,
+            'admin_only' => $this->admin_only,
+            'orden' => $this->orden,
+        ];
+        $params = array_map([$this, 'bind_value'], array_values($columns));
+
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET title = " . $this->var2str($this->title)
-                . ", folder = " . $this->var2str($this->folder)
-                . ", version = " . $this->var2str($this->version)
-                . ", show_on_menu = " . $this->var2str($this->show_on_menu)
-                . ", important = " . $this->var2str($this->important)
-                . ", admin_only = " . $this->var2str($this->admin_only)
-                . ", orden = " . $this->var2str($this->orden)
-                . "  WHERE name = " . $this->var2str($this->name) . ";";
+            $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
+            $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE name = ?;";
+            $params[] = $this->bind_value($this->name);
         } else {
-            $sql = "INSERT INTO " . $this->table_name . " (name,title,folder,version,show_on_menu,important,admin_only,orden) VALUES "
-                . "(" . $this->var2str($this->name)
-                . "," . $this->var2str($this->title)
-                . "," . $this->var2str($this->folder)
-                . "," . $this->var2str($this->version)
-                . "," . $this->var2str($this->show_on_menu)
-                . "," . $this->var2str($this->important)
-                . "," . $this->var2str($this->admin_only)
-                . "," . $this->var2str($this->orden) . ");";
+            $sql = "INSERT INTO " . $this->table_name . " (name, " . implode(', ', array_keys($columns)) . ")"
+                . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
+            array_unshift($params, $this->bind_value($this->name));
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
         $this->clean_cache();
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = ?;", NULL, [$this->bind_value($this->name)]);
     }
 
     private function clean_cache()

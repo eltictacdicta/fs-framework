@@ -12,22 +12,34 @@ namespace FSFramework\Database;
 final class SqlSanitizer
 {
     /**
-     * @param array<int|string, mixed> $params
-     * @return array{0: string, 1: list<mixed>}
+     * Plantilla lista para preparar: recortada, no vacía y con tantos `?` como
+     * parámetros. Solo recibe el número de parámetros, nunca sus valores: los
+     * valores van aparte, al bind, y no viajan junto a la plantilla.
      */
-    public static function prepareForExecution(string $sql, array $params = []): array
+    public static function prepareTemplate(string $sql, int $paramCount): string
     {
         $sql = trim($sql);
         if ($sql === '') {
             throw new \InvalidArgumentException('SQL query cannot be empty.');
         }
 
-        $boundParams = array_values($params);
-        if ($boundParams !== []) {
-            self::assertPlaceholderCountMatches($sql, count($boundParams));
+        if ($paramCount > 0) {
+            self::assertPlaceholderCountMatches($sql, $paramCount);
         }
 
-        return [$sql, $boundParams];
+        return $sql;
+    }
+
+    /**
+     * @deprecated usa prepareTemplate() y pasa los valores al bind por separado.
+     * @param array<int|string, mixed> $params
+     * @return array{0: string, 1: list<mixed>}
+     */
+    public static function prepareForExecution(string $sql, array $params = []): array
+    {
+        $boundParams = array_values($params);
+
+        return [self::prepareTemplate($sql, count($boundParams)), $boundParams];
     }
 
     /**

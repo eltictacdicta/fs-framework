@@ -196,7 +196,7 @@ class agente extends \fs_model
      */
     public function get($cod)
     {
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codagente = " . $this->var2str($cod) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codagente = ?;", [$this->bind_value($cod)]);
         if ($data) {
             return new \agente($data[0]);
         }
@@ -214,7 +214,7 @@ class agente extends \fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codagente = " . $this->var2str($this->codagente) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codagente = ?;", [$this->bind_value($this->codagente)]);
     }
 
     /**
@@ -253,51 +253,43 @@ class agente extends \fs_model
         if ($this->test()) {
             $this->clean_cache();
 
-            if ($this->exists()) {
-                $sql = "UPDATE " . $this->table_name . " SET nombre = " . $this->var2str($this->nombre) .
-                    ", apellidos = " . $this->var2str($this->apellidos) .
-                    ", dnicif = " . $this->var2str($this->dnicif) .
-                    ", telefono = " . $this->var2str($this->telefono) .
-                    ", email = " . $this->var2str($this->email) .
-                    ", cargo = " . $this->var2str($this->cargo) .
-                    ", provincia = " . $this->var2str($this->provincia) .
-                    ", ciudad = " . $this->var2str($this->ciudad) .
-                    ", direccion = " . $this->var2str($this->direccion) .
-                    ", codpostal = " . $this->var2str($this->codpostal) .
-                    ", f_nacimiento = " . $this->var2str($this->f_nacimiento) .
-                    ", f_alta = " . $this->var2str($this->f_alta) .
-                    ", f_baja = " . $this->var2str($this->f_baja) .
-                    ", seg_social = " . $this->var2str($this->seg_social) .
-                    ", banco = " . $this->var2str($this->banco) .
-                    ", porcomision = " . $this->var2str($this->porcomision) .
-                    "  WHERE codagente = " . $this->var2str($this->codagente) . ";";
-            } else {
-                if (is_null($this->codagente)) {
-                    $this->codagente = $this->get_new_codigo();
-                }
-
-                $sql = "INSERT INTO " . $this->table_name . " (codagente,nombre,apellidos,dnicif,telefono,
-               email,cargo,provincia,ciudad,direccion,codpostal,f_nacimiento,f_alta,f_baja,seg_social,
-               banco,porcomision) VALUES (" . $this->var2str($this->codagente) .
-                    "," . $this->var2str($this->nombre) .
-                    "," . $this->var2str($this->apellidos) .
-                    "," . $this->var2str($this->dnicif) .
-                    "," . $this->var2str($this->telefono) .
-                    "," . $this->var2str($this->email) .
-                    "," . $this->var2str($this->cargo) .
-                    "," . $this->var2str($this->provincia) .
-                    "," . $this->var2str($this->ciudad) .
-                    "," . $this->var2str($this->direccion) .
-                    "," . $this->var2str($this->codpostal) .
-                    "," . $this->var2str($this->f_nacimiento) .
-                    "," . $this->var2str($this->f_alta) .
-                    "," . $this->var2str($this->f_baja) .
-                    "," . $this->var2str($this->seg_social) .
-                    "," . $this->var2str($this->banco) .
-                    "," . $this->var2str($this->porcomision) . ");";
+            $exists = $this->exists();
+            if (!$exists && is_null($this->codagente)) {
+                $this->codagente = $this->get_new_codigo();
             }
 
-            return $this->db->exec($sql);
+            // Valores siempre como parámetros, nunca dentro del SQL.
+            $columns = [
+                'nombre' => $this->nombre,
+                'apellidos' => $this->apellidos,
+                'dnicif' => $this->dnicif,
+                'telefono' => $this->telefono,
+                'email' => $this->email,
+                'cargo' => $this->cargo,
+                'provincia' => $this->provincia,
+                'ciudad' => $this->ciudad,
+                'direccion' => $this->direccion,
+                'codpostal' => $this->codpostal,
+                'f_nacimiento' => $this->f_nacimiento,
+                'f_alta' => $this->f_alta,
+                'f_baja' => $this->f_baja,
+                'seg_social' => $this->seg_social,
+                'banco' => $this->banco,
+                'porcomision' => $this->porcomision,
+            ];
+            $params = array_map([$this, 'bind_value'], array_values($columns));
+
+            if ($exists) {
+                $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
+                $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE codagente = ?;";
+                $params[] = $this->bind_value($this->codagente);
+            } else {
+                $sql = "INSERT INTO " . $this->table_name . " (codagente, " . implode(', ', array_keys($columns)) . ")"
+                    . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
+                array_unshift($params, $this->bind_value($this->codagente));
+            }
+
+            return $this->db->exec($sql, NULL, $params);
         }
 
         return FALSE;
@@ -310,7 +302,7 @@ class agente extends \fs_model
     public function delete()
     {
         $this->clean_cache();
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE codagente = " . $this->var2str($this->codagente) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE codagente = ?;", NULL, [$this->bind_value($this->codagente)]);
     }
 
     /**

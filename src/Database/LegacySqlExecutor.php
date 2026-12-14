@@ -19,7 +19,8 @@ final class LegacySqlExecutor
     {
         $trackAffectedRows = func_num_args() >= 4;
 
-        [$sqlTemplate, $params] = SqlSanitizer::prepareForExecution($sqlTemplate, $params);
+        $params = array_values($params);
+        $sqlTemplate = SqlSanitizer::prepareTemplate($sqlTemplate, count($params));
 
         $statement = $link->prepare($sqlTemplate);
         if ($statement === false) {
@@ -47,7 +48,8 @@ final class LegacySqlExecutor
      */
     public static function executeMysqlSelect(object $link, string $sqlTemplate, array $params = []): \mysqli_result|false
     {
-        [$sqlTemplate, $params] = SqlSanitizer::prepareForExecution($sqlTemplate, $params);
+        $params = array_values($params);
+        $sqlTemplate = SqlSanitizer::prepareTemplate($sqlTemplate, count($params));
 
         $statement = $link->prepare($sqlTemplate);
         if ($statement === false) {
@@ -73,7 +75,8 @@ final class LegacySqlExecutor
      */
     public static function executePostgresQuery($link, string $sqlTemplate, array $params = [])
     {
-        [$sqlTemplate, $params] = SqlSanitizer::prepareForExecution($sqlTemplate, $params);
+        $params = array_values($params);
+        $sqlTemplate = SqlSanitizer::prepareTemplate($sqlTemplate, count($params));
 
         if ($params === [] && str_contains($sqlTemplate, ';')) {
             $lastResult = false;
