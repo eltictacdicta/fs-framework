@@ -47,7 +47,7 @@
     <thead>
         <tr>
 {% for col in columns %}
-            <th{% if col.class is defined %} class="{{ col.class }}"{% endif %}{% if col.style is defined %} style="{{ col.style }}"{% endif %}>{{ col.label|default('') }}</th>
+            <th scope="col"{% if col.class is defined %} class="{{ col.class }}"{% endif %}{% if col.style is defined %} style="{{ col.style }}"{% endif %}>{{ col.label|default('') }}</th>
 {% endfor %}
         </tr>
     </thead>

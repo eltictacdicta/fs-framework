@@ -76,6 +76,19 @@
         return dot < 0 ? '' : name.slice(dot + 1).toLowerCase();
     }
 
+    /**
+     * Rejection reason: a real Error carrying the transport details the
+     * handler reads (status, text, fatal, aborted).
+     */
+    function uploadError(details) {
+        var err = new Error(details.aborted ? 'Subida cancelada' : 'Fallo en la subida (HTTP ' + details.status + ')');
+        err.status = details.status;
+        err.text = details.text;
+        err.fatal = !!details.fatal;
+        err.aborted = !!details.aborted;
+        return err;
+    }
+
     function sleep(ms) {
         return new Promise(function (r) { setTimeout(r, ms); });
     }
@@ -369,7 +382,7 @@
                     // E.g. the reply to an assembling request was lost and the
                     // retry found no chunks left: upload it all again.
                     chunks.forEach(function (c) { c.done = false; c.loaded = 0; });
-                    return Promise.reject({
+                    throw uploadError({
                         status: 200,
                         fatal: true,
                         text: JSON.stringify({ success: false, error: 'El servidor no confirmó el archivo completo. Vuelve a subirlo.' })
@@ -447,7 +460,7 @@
             };
             xhr.onerror = xhr.onabort = xhr.ontimeout = function () {
                 done();
-                reject({ status: 0, text: '', aborted: file._aborted });
+                reject(uploadError({ status: 0, text: '', aborted: file._aborted }));
             };
             xhr.send(body);
         });
@@ -457,7 +470,7 @@
         var self = this;
         var params = self._params(file, chunk);
         var attempt = 0;
-        var stopped = function () { return Promise.reject({ status: 0, text: '', aborted: true }); };
+        var stopped = function () { return Promise.reject(uploadError({ status: 0, text: '', aborted: true })); };
 
         function testThenSend() {
             if (!self.opts.testChunks || !testable) {
@@ -513,7 +526,7 @@
                 chunk.loaded = 0;
                 return sleep(self.opts.chunkRetryInterval).then(send);
             }
-            return Promise.reject({ status: res.status, text: res.text, fatal: true });
+            throw uploadError({ status: res.status, text: res.text, fatal: true });
         }
 
         return testThenSend();
@@ -525,6 +538,8 @@
             var data = JSON.parse(text);
             return !!data && typeof data === 'object' && data.complete === false;
         } catch (e) {
+            // Not JSON (e.g. an HTML error page): it says nothing about
+            // assembly, so the reply is not a "not assembled" signal.
             return false;
         }
     }

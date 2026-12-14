@@ -136,7 +136,9 @@ class AdminOnlyPagesMigration
     protected function adoptColumn(): bool
     {
         $this->loadDependencies();
-        new \fs_page();
+        // The constructor runs the lazy table check that emits the ALTER.
+        $page = new \fs_page();
+        unset($page);
 
         return $this->hasAdminOnlyColumn();
     }

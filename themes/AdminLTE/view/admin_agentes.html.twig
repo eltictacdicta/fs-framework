@@ -56,7 +56,7 @@
                 openModal: function () {
                     this.open = true;
                     document.body.classList.add('modal-open');
-                    var input = document.querySelector('#modal_nuevo_agente input[id="ag_nombre" name="nombre"]');
+                    var input = document.getElementById('ag_nombre');
                     if (input) {
                         input.focus();
                     }
@@ -218,7 +218,7 @@
                     <div class="modal-body">
                         <div class="form-group">
                             <label class="control-label" for="ag_nombre">Nombre:</label>
-                            <input class="form-control" type="text" name="nombre" maxlength="50" required/>
+                            <input class="form-control" type="text" id="ag_nombre" name="nombre" maxlength="50" required/>
                         </div>
                         <div class="form-group">
                             <label class="control-label" for="ag_apellidos">Apellidos:</label>

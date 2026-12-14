@@ -234,7 +234,9 @@ class fs_controller extends fs_app
         if ($this->db->connect()) {
             // Ensure fs_vars table exists before fs_user (needed for initial setup flag)
             if (class_exists('fs_var')) {
-                new fs_var();
+                // The constructor runs the lazy table check (creates fs_vars).
+                $varsTable = new fs_var();
+                unset($varsTable);
             }
             $this->user = new fs_user();
             $this->check_fs_page($name, $title, $folder, $shmenu, $important);
