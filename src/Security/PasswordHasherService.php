@@ -234,13 +234,13 @@ class PasswordHasherService
         string $plainPassword,
         ?string $legacySalt = null
     ): bool {
-        if ($legacySalt !== null && hash_equals($storedHash, sha1($legacySalt . $plainPassword))) {
+        if ($legacySalt !== null && hash_equals($storedHash, sha1($legacySalt . $plainPassword))) { // NOSONAR: verify-only, to migrate a legacy hash to Argon2id on login
             return true;
         }
 
-        return hash_equals($storedHash, sha1($plainPassword))
-            || hash_equals($storedHash, sha1(mb_strtolower($plainPassword, 'UTF8')))
-            || hash_equals($storedHash, md5($plainPassword));
+        return hash_equals($storedHash, sha1($plainPassword)) // NOSONAR: verify-only legacy migration
+            || hash_equals($storedHash, sha1(mb_strtolower($plainPassword, 'UTF8'))) // NOSONAR: verify-only legacy migration
+            || hash_equals($storedHash, md5($plainPassword)); // NOSONAR: verify-only legacy migration
     }
 
     /**

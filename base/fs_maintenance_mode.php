@@ -603,7 +603,7 @@ final class fs_maintenance_mode
         }
 
         session_name($sessionName);
-        session_id($sessionId);
+        session_id($sessionId); // NOSONAR: own cookie, shape-validated above; strict mode rejects unknown ids
 
         // Lectura estricta y sin cookies: use_strict_mode hace que PHP descarte
         // un id que no corresponde a ninguna sesión existente (en vez de

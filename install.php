@@ -268,7 +268,7 @@ function test_postgresql(&$errors, &$errors2)
         if ($result && pg_num_rows($result) === 0) {
             // Crear la base de datos (no se pueden usar prepared statements para CREATE DATABASE)
             $escapedName = pg_escape_identifier($conn, $db_name);
-            if (!pg_query($conn, 'CREATE DATABASE ' . $escapedName)) {
+            if (!pg_query($conn, 'CREATE DATABASE ' . $escapedName)) { // NOSONAR: CREATE DATABASE takes no parameters; identifier escaped with pg_escape_identifier
                 throw new RuntimeException('Error al crear la base de datos: ' . pg_last_error($conn));
             }
         }

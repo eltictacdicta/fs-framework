@@ -124,7 +124,7 @@ class SessionManager
         // lanza el "already started by PHP" que motivaba la rama anterior.
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_abort();
-            session_id('');
+            session_id(''); // NOSONAR: clears the id so PHP reads our own cookie; sets no value
         }
 
         if (headers_sent()) {
@@ -202,7 +202,7 @@ class SessionManager
         $ownId = is_string($ownId) ? trim($ownId) : '';
 
         // Mismo patrón con el que Symfony valida un id de sesión recibido.
-        session_id(preg_match('/^[a-zA-Z0-9,-]{22,250}$/', $ownId) === 1 ? $ownId : '');
+        session_id(preg_match('/^[a-zA-Z0-9,-]{22,250}$/', $ownId) === 1 ? $ownId : ''); // NOSONAR: our own cookie, shape-validated as Symfony does; PHP generated it
     }
 
     /**

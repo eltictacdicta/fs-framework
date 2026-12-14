@@ -423,7 +423,7 @@ force-password-change-welcome: "Welcome!"
 force-password-change-reason-insecure: "Your current password does not meet the minimum security requirements. Please choose a new password."
 force-password-change-reason-initial-setup: "Welcome! For security, please choose a new password for your admin account."
 force-password-change-instruction: "Enter a new secure password to continue."
-new-password-placeholder: "Minimum 8 characters"
+new-password-placeholder: "Minimum 8 characters" # NOSONAR: UI translation text, not a credential
 repeat-new-password-placeholder: "Confirm your new password"
 password-requirements: "Password must be between 8 and 32 characters."
 change-password: "Change password"

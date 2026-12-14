@@ -93,7 +93,7 @@ function fs_session_identity_name_from_seed(string $seed): string
  */
 function fs_session_identity_signature_from_seed(string $seed): string
 {
-    return sha1(fs_session_identity_normalize_seed($seed));
+    return sha1(fs_session_identity_normalize_seed($seed)); // NOSONAR: install signature from the install path, not a secret; changing it logs everyone out
 }
 
 /**
@@ -326,7 +326,7 @@ function fs_session_identity_installer_name(): string
  */
 function fs_session_identity_install_signature(): string
 {
-    return sha1(fs_session_identity_seed());
+    return sha1(fs_session_identity_seed()); // NOSONAR: install signature from the install path, not a secret; must match SessionManager
 }
 
 /**
