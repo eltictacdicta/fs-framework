@@ -1,5 +1,5 @@
 # =============================================================================
-# Descarga de APKs (aplicación Android infrico-catcher)
+# Descarga de APKs (aplicaciones Android)
 # =============================================================================
 # Este archivo SE VERSIONA aunque los .apk de /apk/ estén ignorados: el deploy
 # descarga el archivo fuente de GitHub, que contiene exactamente los archivos

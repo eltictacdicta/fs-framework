@@ -59,7 +59,7 @@ final class SessionCallRecorder extends Session
  * mismo host (una en la raíz, otra en /fsf/, otra en /staging/). Dos
  * instalaciones hermanas terminaban con el mismo nombre de cookie y podían
  * leer o pisar la sesión de la otra — que es como el SSO web perdía su
- * `oidc_sso_state` y el panel su token CSRF.
+ * `sso_state` y el panel su token CSRF.
  *
  * Además, si el slot igual colisiona (por ejemplo un `FS_SESSION_NAME`
  * copiado entre configs), la sesión ajena se detecta con una firma de la
@@ -156,14 +156,14 @@ class SessionNamePerInstallTest extends TestCase
 
         $session = $this->sessionWith([
             '_fs_install_signature' => SessionManager::installSignatureFor($foreignInstallRoot),
-            'oidc_sso_state' => 'state-de-otra-app',
+            'sso_state' => 'state-de-otra-app',
             'user_nick' => 'otro-admin',
         ]);
         $foreignId = $session->getId();
 
         $this->runOwnershipCheck($session);
 
-        self::assertNull($session->get('oidc_sso_state'), 'El state de la app ajena no puede quedar en la sesión');
+        self::assertNull($session->get('sso_state'), 'El state de la app ajena no puede quedar en la sesión');
         self::assertNull($session->get('user_nick'), 'El login de la app ajena no puede quedar en la sesión');
         self::assertNotSame($foreignId, $session->getId(), 'Debe arrancar con un id nuevo, no reutilizar el ajeno');
         self::assertSame(
@@ -181,13 +181,13 @@ class SessionNamePerInstallTest extends TestCase
     {
         $session = $this->sessionWith([
             '_fs_install_signature' => SessionManager::installSignature(),
-            'oidc_sso_state' => 'state-propio',
+            'sso_state' => 'state-propio',
         ]);
         $ownId = $session->getId();
 
         $this->runOwnershipCheck($session);
 
-        self::assertSame('state-propio', $session->get('oidc_sso_state'));
+        self::assertSame('state-propio', $session->get('sso_state'));
         self::assertSame($ownId, $session->getId(), 'La sesión propia no debe regenerarse');
     }
 
@@ -242,7 +242,7 @@ class SessionNamePerInstallTest extends TestCase
     {
         $session = $this->recordingSession();
         $session->set('_fs_install_signature', SessionManager::installSignatureFor('/var/www/html/fsf'));
-        $session->set('oidc_sso_state', 'state-de-otra-app');
+        $session->set('sso_state', 'state-de-otra-app');
         $session->calls = [];
 
         $this->runOwnershipCheck($session);
@@ -252,7 +252,7 @@ class SessionNamePerInstallTest extends TestCase
             $session->calls,
             'Primero se rota el id y recién después se limpia, para no vaciar la sesión ajena'
         );
-        self::assertNull($session->get('oidc_sso_state'));
+        self::assertNull($session->get('sso_state'));
     }
 
     /**
@@ -265,7 +265,7 @@ class SessionNamePerInstallTest extends TestCase
     {
         $session = $this->recordingSession($rotationSucceeds = false);
         $session->set('_fs_install_signature', SessionManager::installSignatureFor('/var/www/html/fsf'));
-        $session->set('oidc_sso_state', 'state-de-otra-app');
+        $session->set('sso_state', 'state-de-otra-app');
         $session->calls = [];
 
         $this->runOwnershipCheck($session);

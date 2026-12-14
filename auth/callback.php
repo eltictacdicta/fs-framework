@@ -17,10 +17,9 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Fin del SSO web (OIDC). Shim: sólo hace el bootstrap fuera del Kernel y
-// delega el flujo al plugin (oidc_web_sso), que valida el state, canjea el
-// code, valida el id_token y emite el handoff de un solo uso. El núcleo no
-// contiene lógica de cliente OIDC.
+// Fin del SSO web. Shim genérico: sólo hace el bootstrap fuera del Kernel y
+// delega en el primer plugin activo que traiga `sso/callback.php`. El núcleo
+// no contiene lógica de cliente SSO ni conoce qué plugin la aporta.
 
 define('FS_FOLDER', dirname(__DIR__));
 
@@ -58,11 +57,11 @@ require_once 'base/fs_functions.php';
 require_once 'model/fs_user.php';
 require_once 'model/agente.php';
 
-if (!function_exists('infrico_sso_fail')) {
+if (!function_exists('fs_sso_fail')) {
     /**
      * Muestra un error claro y termina la petición sin crear sesión.
      */
-    function infrico_sso_fail(string $message, int $status = 500): void
+    function fs_sso_fail(string $message, int $status = 500): void
     {
         $base = (defined('FS_PATH') && trim((string) FS_PATH) !== '') ? rtrim((string) FS_PATH, '/') : '';
         $home = htmlspecialchars($base . '/index.php', ENT_QUOTES, 'UTF-8');
@@ -79,54 +78,16 @@ if (!function_exists('infrico_sso_fail')) {
     }
 }
 
-// El flujo del SSO web lo implementa el plugin: acá sólo se delega.
-$ssoFile = __DIR__ . '/../plugins/api_auth/model/oidc_web_sso.php';
+// Marca para los puntos de entrada de los plugins: sólo corren incluidos desde aquí.
+define('FS_SSO_ENTRY', true);
 
-if (!is_file($ssoFile)) {
-    infrico_sso_fail('El plugin api_auth no está instalado: el SSO web no está disponible.', 503);
+// El primero que no devuelva false atiende la petición (un plugin puede ceder
+// a otro devolviendo false).
+foreach ($GLOBALS['plugins'] as $plugin) {
+    $entry = FS_FOLDER . '/plugins/' . $plugin . '/sso/callback.php';
+    if (is_file($entry) && (require $entry) !== false) {
+        exit;
+    }
 }
 
-require_once __DIR__ . '/../plugins/api_auth/composer_autoload.php';
-require_once __DIR__ . '/../plugins/api_auth/model/oidc_login_service.php';
-require_once $ssoFile;
-
-// El proveedor puede devolver un error explícito (login_required, etc.).
-$providerError = oidc_web_sso::providerErrorMessage($_GET);
-if ($providerError !== null) {
-    infrico_sso_fail($providerError, 403);
-}
-
-$db = new fs_db2();
-$db->connect();
-
-if (!$db->connected()) {
-    infrico_sso_fail('No se pudo conectar con la base de datos.');
-}
-
-$flow = new oidc_web_sso(new oidc_login_service($db));
-
-try {
-    $result = $flow->complete($_GET, $_SERVER, defined('FS_PATH') ? (string) FS_PATH : '');
-} catch (\Throwable $exception) {
-    error_log('SSO web: falló la vuelta del proveedor: ' . $exception->getMessage());
-    $db->close();
-    infrico_sso_fail('No se pudo completar el inicio de sesión. Intente nuevamente.', 500);
-}
-
-$db->close();
-
-if (empty($result['ok'])) {
-    $message = (string) ($result['message'] ?? '');
-    $status = (int) ($result['status'] ?? 500);
-
-    infrico_sso_fail($message !== '' ? $message : 'No se pudo iniciar sesión.', $status > 0 ? $status : 500);
-}
-
-if (empty($result['location'])) {
-    infrico_sso_fail('No se pudo iniciar sesión.', 500);
-}
-
-// Sin registrar el token en ningún log; redirección inmediata para que no
-// quede en el historial salvo la entrada de la URL de un solo uso.
-header('Location: ' . $result['location'], true, 302);
-exit;
+fs_sso_fail('El inicio de sesión único no está disponible.', 503);

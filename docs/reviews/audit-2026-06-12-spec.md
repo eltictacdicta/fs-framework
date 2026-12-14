@@ -872,7 +872,7 @@ ddev exec php vendor/bin/phpunit --filter admin_user
 ### H4 — PostgreSQL identifier quoting — ✅ RESUELTO (2026-09-10)
 **Estado**: `fs_postgresql` ahora cita tabla, columna y nombre de restricción vía `quote_identifier()` (comillas dobles, escapando `"`), en `compare_columns()`, `compare_constraints()`, `generate_table()` y `default2check_sequence()`. Cubierto por `tests/Base/FsPostgresqlIdentifierQuotingTest.php`. Para identificadores en minúsculas (todo el schema del core) citar equivale a no citar, así que no hay cambio de comportamiento.
 
-**Nota**: no cubre las referencias a columnas en la capa de queries (los modelos las interpolan sin citar). Para identificadores en minúsculas es correcto; un schema con camelCase (p. ej. `api_auth`) seguiría necesitando normalización a snake_case para PostgreSQL.
+**Nota**: no cubre las referencias a columnas en la capa de queries (los modelos las interpolan sin citar). Para identificadores en minúsculas es correcto; un schema de plugin con camelCase seguiría necesitando normalización a snake_case para PostgreSQL.
 
 ### M2 — `admin_info.php` GET mutations
 **Por qué se difiere**: cambiar a POST requiere actualizar el template `admin_info.html.twig` (botones y forms) y posiblemente URLs internas. El usuario ya tiene el flujo funcionando en producción; cambiarlo afecta UX.

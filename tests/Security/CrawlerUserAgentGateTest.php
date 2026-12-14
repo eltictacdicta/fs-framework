@@ -57,7 +57,7 @@ final class CrawlerUserAgentGateTest extends TestCase
             'Googlebot' => ['Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'],
             'Bingbot' => ['Mozilla/5.0 (compatible; bingbot/2.0; +http://www.bing.com/bingbot.htm)'],
             // Server-to-server integration that must never be blocked.
-            'WordPress plugin' => ['WordPress/7.1.3; https://infrico.com/en/'],
+            'WordPress plugin' => ['WordPress/7.1.3; https://example.com/en/'],
             'curl' => ['curl/8.5.0'],
             'empty' => [''],
         ];

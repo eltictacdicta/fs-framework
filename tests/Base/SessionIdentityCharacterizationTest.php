@@ -107,7 +107,7 @@ class SessionIdentityCharacterizationTest extends TestCase
 
     /**
      * fs_users.log_key is still NOT a session check: rotating it (what
-     * api_auth does on every app login) leaves open sessions alone.
+     * an API plugin may do on every app login) leaves open sessions alone.
      *
      * What ends an open session now is its device token: revoking it (close
      * that device, close every device, password change) logs the session out

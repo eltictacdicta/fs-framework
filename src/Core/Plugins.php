@@ -258,7 +258,7 @@ class Plugins
      * route owns the local logout (and anything else, e.g. an IdP logout).
      *
      * @param string $pluginName The plugin registering the URL
-     * @param string $redirectUrl Local path (e.g. '/oidc-sso/logout')
+     * @param string $redirectUrl Local path (e.g. '/sso/logout')
      * @param int $priority Higher priority URLs take precedence (default: 0)
      */
     public static function registerLogoutRedirect(string $pluginName, string $redirectUrl, int $priority = 0): void

@@ -28,8 +28,8 @@ use Throwable;
  * abiertas con un token que deja de valer caen en su siguiente comprobación.
  *
  * Antes la credencial era fs_users.log_key, una por cuenta: entrar en un
- * equipo dejaba fuera a los demás. log_key ya no interviene aquí (el plugin
- * api_auth lo reescribe en cada login de la app).
+ * equipo dejaba fuera a los demás. log_key ya no interviene aquí (un plugin
+ * de API puede reescribirlo en cada login de una app).
  *
  * Falla cerrado y sin ruido: un error del almacén cuenta como token no válido
  * (se pide la contraseña), nunca como un error que impida entrar.
