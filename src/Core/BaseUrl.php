@@ -31,6 +31,15 @@ final class BaseUrl
 {
     public const VAR_NAME = 'base_url';
 
+    /** BootStamp entry caching the stored value between requests. */
+    private const CACHE_NAME = 'core_base_url';
+
+    /** Safety net for edits made outside admin_home (SQL, restore without cache clearing). */
+    private const CACHE_TTL = 3600;
+
+    /** Exception code of an unreachable database: expected (installer, outage), not logged. */
+    private const DB_UNAVAILABLE = 1;
+
     public const SOURCE_CONFIG = 'config';
     public const SOURCE_DATABASE = 'database';
     public const SOURCE_REQUEST = 'request';
@@ -93,7 +102,19 @@ final class BaseUrl
             return;
         }
 
-        $value = self::normalize(self::readStored($db));
+        // Production path: the stored value only changes from admin_home, which
+        // calls forgetCached(), so it is read from the database once an hour at
+        // most instead of on every request. An injected $db reads it directly.
+        try {
+            $raw = $db === null
+                ? \FSFramework\Core\Boot\BootStamp::instance()->remember(self::CACHE_NAME, self::CACHE_TTL, static fn (): ?string => self::fetch(new \fs_db2()))
+                : self::fetch($db);
+        } catch (\Throwable $e) {
+            // Not cached: the next request reads the database again.
+            self::logUnlessUnavailable($e);
+            $raw = null;
+        }
+        $value = self::normalize(is_string($raw) ? $raw : null);
         if ($value !== null) {
             define('FS_BASE_URL', $value);
             self::$source = self::SOURCE_DATABASE;
@@ -114,18 +135,44 @@ final class BaseUrl
     public static function readStored(?\fs_db2 $db = null): ?string
     {
         try {
-            $db ??= new \fs_db2();
-            if (!$db->connect()) {
-                return null;
-            }
-
-            $rows = $db->select('SELECT * FROM fs_vars WHERE name = ' . $db->var2str(self::VAR_NAME) . ';');
-            $value = is_array($rows) && isset($rows[0]['varchar']) ? (string) $rows[0]['varchar'] : '';
-
-            return $value !== '' ? $value : null;
+            return self::fetch($db ?? new \fs_db2());
         } catch (\Throwable $e) {
-            error_log('BaseUrl: ' . $e->getMessage());
+            self::logUnlessUnavailable($e);
             return null;
+        }
+    }
+
+    /**
+     * Stored value, or null when absent.
+     *
+     * @throws \RuntimeException when the database is unreachable or the query fails (a failure is never cached as "absent")
+     */
+    private static function fetch(\fs_db2 $db): ?string
+    {
+        if (!$db->connect()) {
+            throw new \RuntimeException('database unavailable', self::DB_UNAVAILABLE);
+        }
+
+        $rows = $db->select('SELECT * FROM fs_vars WHERE name = ' . $db->var2str(self::VAR_NAME) . ';');
+        if ($rows === false) {
+            // A failed query is not "no value": throw so it is not cached.
+            throw new \RuntimeException('could not read ' . self::VAR_NAME);
+        }
+        $value = isset($rows[0]['varchar']) ? (string) $rows[0]['varchar'] : '';
+
+        return $value !== '' ? $value : null;
+    }
+
+    /** Drops the boot-time cache of the stored value; call it after saving or deleting it. */
+    public static function forgetCached(): void
+    {
+        \FSFramework\Core\Boot\BootStamp::instance()->forget(self::CACHE_NAME);
+    }
+
+    private static function logUnlessUnavailable(\Throwable $e): void
+    {
+        if ($e->getCode() !== self::DB_UNAVAILABLE) {
+            error_log('BaseUrl: ' . $e->getMessage());
         }
     }
 

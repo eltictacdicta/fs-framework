@@ -454,6 +454,7 @@ class admin_home extends fs_controller
 
         if (trim((string) $raw) === '') {
             if ($this->fs_var->simple_delete(\FSFramework\Core\BaseUrl::VAR_NAME)) {
+                \FSFramework\Core\BaseUrl::forgetCached();
                 $this->new_message('URL base eliminada de la base de datos: se usará la de config.php o la de la petición.');
             } else {
                 $this->new_error_msg('No se pudo eliminar la URL base.');
@@ -471,6 +472,7 @@ class admin_home extends fs_controller
             $this->new_error_msg('No se pudo guardar la URL base.');
             return;
         }
+        \FSFramework\Core\BaseUrl::forgetCached();
 
         $this->new_message('URL base guardada: ' . $url . '. Se aplica desde la próxima petición.');
         if (\FSFramework\Core\BaseUrl::source() === \FSFramework\Core\BaseUrl::SOURCE_CONFIG) {

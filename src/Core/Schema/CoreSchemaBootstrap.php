@@ -106,18 +106,16 @@ final class CoreSchemaBootstrap
         foreach (glob(self::stampPrefix() . '*.ok') ?: [] as $file) {
             @unlink($file);
         }
+        // Plugin boot steps and boot-time caches (base_url) follow the same rule.
+        \FSFramework\Core\Boot\BootStamp::invalidateAll();
     }
 
     public static function defaultStampFile(): string
     {
         $folder = defined('FS_FOLDER') ? FS_FOLDER : '.';
         $version = is_file($folder . '/VERSION') ? trim((string) file_get_contents($folder . '/VERSION')) : '0';
-        $db = implode('|', array_map(
-            static fn (string $c): string => defined($c) ? (string) constant($c) : '',
-            ['FS_DB_TYPE', 'FS_DB_HOST', 'FS_DB_PORT', 'FS_DB_NAME']
-        ));
 
-        return self::stampPrefix() . preg_replace('/[^A-Za-z0-9.]/', '_', $version) . '_' . substr(md5($db), 0, 12) . '.ok';
+        return self::stampPrefix() . preg_replace('/[^A-Za-z0-9.]/', '_', $version) . '_' . \FSFramework\Core\Boot\BootStamp::databaseScope() . '.ok';
     }
 
     /** FS_TMP_NAME is a name prefix, not always a directory: it may lack the trailing slash. */

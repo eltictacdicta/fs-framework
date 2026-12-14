@@ -84,6 +84,31 @@ final class BaseUrlTest extends TestCase
         $this->assertNull(BaseUrl::source());
     }
 
+    #[RunInSeparateProcess]
+    public function testTheDefaultPathReadsTheCachedValueWithoutTheDatabase(): void
+    {
+        $dir = sys_get_temp_dir() . '/base_url_test_' . bin2hex(random_bytes(6));
+        mkdir($dir);
+        $stamp = new \FSFramework\Core\Boot\BootStamp($dir . '/boot_', 'test');
+        \FSFramework\Core\Boot\BootStamp::setInstance($stamp);
+
+        try {
+            // What a previous request cached: no fs_db2 is created on this one.
+            $stamp->remember('core_base_url', 3600, static fn (): string => 'https://cached.example/');
+            BaseUrl::reset();
+            BaseUrl::defineFromDatabase();
+
+            $this->assertSame('https://cached.example', constant('FS_BASE_URL'));
+
+            BaseUrl::forgetCached();
+            $this->assertSame([], glob($dir . '/*.json'), 'admin_home drops the cache after saving');
+        } finally {
+            \FSFramework\Core\Boot\BootStamp::setInstance(null);
+            array_map('unlink', glob($dir . '/*') ?: []);
+            rmdir($dir);
+        }
+    }
+
     private function db(?string $value, bool $connects = true): BaseUrlFakeDb
     {
         return new BaseUrlFakeDb($value, $connects);
