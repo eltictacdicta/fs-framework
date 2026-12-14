@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
+    "test:js": "node --test tests/js/",
     "build:css": "npx @tailwindcss/cli -i ./view/css/app.css -o ./view/css/tailwind.css --minify",
     "watch:css": "npx @tailwindcss/cli -i ./view/css/app.css -o ./view/css/tailwind.css --watch"
   },
