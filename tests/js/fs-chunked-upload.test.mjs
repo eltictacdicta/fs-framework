@@ -249,6 +249,17 @@ test('abort during a retry wait sends nothing more, and a resumed run is the onl
     assert.equal(server.assembled, 1);
 });
 
+test('complete fires even if a listener removes the finished file', async () => {
+    const up = uploader(fakeServer());
+    up.addFiles([blobFile(10, 'one.zip')]);
+    let completed = 0;
+    up.on('fileSuccess', (f) => up.removeFile(f));
+    up.on('complete', () => { completed++; });
+    await up.upload();
+
+    assert.equal(completed, 1);
+});
+
 test('fileAdded returning false rejects the file; cancel() aborts and forgets', async () => {
     const server = fakeServer();
     const up = uploader(server);
@@ -259,11 +270,14 @@ test('fileAdded returning false rejects the file; cancel() aborts and forgets', 
     up.addFiles([blobFile(100, 'yes.zip')]);
     let succeeded = false;
     up.on('fileSuccess', () => { succeeded = true; });
+    let completed = false;
+    up.on('complete', () => { completed = true; });
     up.upload();
     up.cancel();
     await new Promise((r) => setTimeout(r, 20));
 
     assert.equal(up.files.length, 0);
     assert.equal(succeeded, false);
+    assert.equal(completed, false);
     assert.equal(server.assembled, 0);
 });

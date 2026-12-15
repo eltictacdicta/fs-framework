@@ -330,7 +330,9 @@
         }
         self.fire('uploadStart');
         return Promise.all(pending.map(function (f) { return self._uploadFile(f); })).then(function () {
-            if (!self.isUploading() && self.files.every(function (f) { return f.complete || f.error; })) {
+            var settled = function (f) { return f.complete || f.error; };
+            // `some`: after cancel() nothing finished, so there is nothing to announce.
+            if (!self.isUploading() && pending.some(settled) && self.files.every(settled)) {
                 self.fire('complete');
             }
         });
