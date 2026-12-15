@@ -92,6 +92,19 @@ if ($_crawlerResponse) {
 }
 unset($_crawlerResponse);
 
+/// --- Missing Asset Gate ---
+/// The web server routes every path that is not a file here. A missing css, js
+/// or image gets a plain 404 instead of booting the application and being
+/// redirected to the user's home page.
+$_assetResponse = (new \FSFramework\Core\Http\MissingAssetGate())->intercept(
+    \Symfony\Component\HttpFoundation\Request::createFromGlobals()
+);
+if ($_assetResponse) {
+    $_assetResponse->send();
+    exit;
+}
+unset($_assetResponse);
+
 /// Self-heal: asegurar tablas core críticas en instalaciones incompletas
 require_once 'base/fs_core_log.php';
 require_once 'base/fs_db2.php';
