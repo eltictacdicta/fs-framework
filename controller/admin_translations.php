@@ -162,7 +162,8 @@ class admin_translations extends fs_controller
         }
 
         $text = trim((string) $post->get('texto', ''));
-        $wrong = $text === '' || $row['origen'] === '' ? [] : InterfaceCatalog::placeholder_errors($row['origen'], $text);
+        $reference = $row['origen'] !== '' ? $row['origen'] : $row['fichero'];
+        $wrong = $text === '' || $reference === '' ? [] : InterfaceCatalog::placeholder_errors($reference, $text);
         if ($wrong !== []) {
             $row['texto'] = $text;
             $row['error'] = FSTranslator::trans('translations-placeholder-error', ['%names%' => implode(', ', $wrong)]);

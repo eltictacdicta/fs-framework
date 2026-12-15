@@ -14,7 +14,7 @@
       {% if fila.url|default('') %}<a href="{{ fila.url }}" target="_blank">{{ fila.etiqueta }}</a>{% else %}<code>{{ fila.etiqueta }}</code>{% endif %}
       {% if fila.nota|default('') %}<br><small class="text-muted">{{ fila.nota }}</small>{% endif %}
    </td>
-   <td class="traduccion-origen">{% if fila.origen %}{{ fila.origen|nl2br }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+   <td class="traduccion-origen">{% if fila.origen|length > 0 %}{{ fila.origen|nl2br }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
    <td>
       {% set atributos %}name="texto" class="form-control input-sm" aria-label="{{ trans('translations-translation') }}: {{ fila.etiqueta }}"
          hx-post="{{ url_guardar }}" hx-vals="{{ {'clave': fila.clave}|json_encode }}" hx-trigger="change" hx-target="closest tr" hx-swap="outerHTML"{% if fila.maximo|default(0) %} maxlength="{{ fila.maximo }}"{% endif %}{% endset %}

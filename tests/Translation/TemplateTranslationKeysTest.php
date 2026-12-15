@@ -70,7 +70,7 @@ class TemplateTranslationKeysTest extends TestCase
 
         $missing = [];
         foreach ($keys as $key => $file) {
-            if (!$catalogue->defines($key)) {
+            if (!$catalogue->defines($key) || trim($catalogue->get($key)) === '') {
                 $missing[] = $key . ' (' . $file . ')';
             }
         }

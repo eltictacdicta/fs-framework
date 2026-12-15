@@ -201,7 +201,7 @@ final class InterfaceCatalog
     public static function placeholder_errors(string $original, string $text): array
     {
         $find = static function (string $value): array {
-            preg_match_all('/%[a-zA-Z_][\w.-]*%|\{\w+/', $value, $matches);
+            preg_match_all('/%[a-zA-Z_][\w.-]*%|\{\w+\}?/', $value, $matches);
 
             return array_unique($matches[0]);
         };

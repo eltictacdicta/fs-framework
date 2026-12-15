@@ -106,14 +106,14 @@ class fs_translation extends fs_model
             return $this->exists() ? $this->delete() : TRUE;
         }
 
-        $sql = $this->exists()
-            ? 'UPDATE ' . $this->table_name . ' SET content = ' . $this->var2str($this->content)
-                . ' WHERE id = ' . $this->var2str($this->id) . ';'
-            : 'INSERT INTO ' . $this->table_name . ' (id, source, domain, locale, translation_key, content) VALUES ('
-                . implode(', ', array_map([$this, 'var2str'], [
-                    $this->id, $this->source, $this->domain, $this->locale, $this->translation_key, $this->content,
-                ])) . ');';
-        $guardado = (bool) $this->db->exec($sql);
+        // Textos enlazados tal cual: var2str() reescribiría uno con forma de fecha.
+        $guardado = (bool) ($this->exists()
+            ? $this->db->exec('UPDATE ' . $this->table_name . ' SET content = ? WHERE id = ?;', NULL, [(string) $this->content, $this->id])
+            : $this->db->exec(
+                'INSERT INTO ' . $this->table_name . ' (id, source, domain, locale, translation_key, content) VALUES (?, ?, ?, ?, ?, ?);',
+                NULL,
+                array_map('strval', [$this->id, $this->source, $this->domain, $this->locale, $this->translation_key, $this->content])
+            ));
         self::forget_overrides();
 
         return $guardado;

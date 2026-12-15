@@ -109,6 +109,8 @@ class InterfaceCatalogTest extends TestCase
     {
         $this->assertSame([], InterfaceCatalog::placeholder_errors('Hola %n%, 50%', '50%: hello %n%'));
         $this->assertSame(['%n%', '%m%'], InterfaceCatalog::placeholder_errors('Hola %n%', 'Hello %m%'));
+        $this->assertSame([], InterfaceCatalog::placeholder_errors('Total {count}', 'Suma {count}'));
+        $this->assertNotSame([], InterfaceCatalog::placeholder_errors('Total {count}', 'Total {count'));
     }
 
     public function testTranslatorAppliesOverridesInsideTheirSource(): void
