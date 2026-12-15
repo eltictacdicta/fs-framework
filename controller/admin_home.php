@@ -708,6 +708,24 @@ class admin_home extends fs_controller
      */
     private function enable_page($page)
     {
+        // Registering a page must only build the controller to read its page
+        // data: with the flag set, fs_controller stops before log-in and
+        // private_core(). Without it a controller that answers on its own
+        // (JSON, downloads: tarif_catalogo_import) printed its response into
+        // this page. Same contract as fs_plugin_manager::enableLegacyControllers().
+        \fs_controller::setRegisteringPluginPages(true);
+        try {
+            return $this->register_page($page);
+        } finally {
+            \fs_controller::setRegisteringPluginPages(false);
+        }
+    }
+
+    /**
+     * @param \fs_page $page
+     */
+    private function register_page($page)
+    {
         // First, check for FS2025 modern controller
         $modernController = find_modern_controller($page->name);
         if ($modernController) {
