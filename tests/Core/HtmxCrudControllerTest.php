@@ -132,14 +132,16 @@ class HtmxCrudControllerTest extends TestCase
     }
 
     #[Test]
-    public function flashPayloadUsesJsonUnescapedUnicode(): void
+    public function flashPayloadHeaderIsAsciiSoAccentsSurviveTheBrowser(): void
     {
         $ctrl = $this->makeController();
         $result = $ctrl->buildFragment(self::FIXTURE_HTML, [
             'flash' => ['errors' => [], 'messages' => ['Guardado con exito ñ'], 'advices' => []],
         ]);
 
-        $this->assertStringContainsString('Guardado con exito ñ', $result['headers']['HX-Trigger']);
+        $header = $result['headers']['HX-Trigger'];
+        $this->assertDoesNotMatchRegularExpression('/[^\x20-\x7E]/', $header);
+        $this->assertSame(['Guardado con exito ñ'], json_decode($header, true)['fs:flash']['messages']);
     }
 
     #[Test]
@@ -189,6 +191,27 @@ class HtmxCrudControllerTest extends TestCase
         $this->assertStringContainsString('<template>', $result['html']);
         $this->assertStringContainsString('hx-swap-oob="true"', $result['html']);
         $this->assertStringContainsString('id="fs-htmx-flash"', $result['html']);
+    }
+
+    #[Test]
+    public function oobFlashEscapesMessages(): void
+    {
+        $result = $this->makeController()->buildFragment('', [
+            'flash' => ['errors' => ['<img src=x>'], 'messages' => ['<b>m</b>'], 'advices' => ['<i>a</i>']],
+            'oobFlash' => true,
+        ]);
+
+        $this->assertStringContainsString('&lt;img src=x&gt;', $result['html']);
+        $this->assertStringContainsString('&lt;b&gt;m&lt;/b&gt;', $result['html']);
+        $this->assertStringContainsString('&lt;i&gt;a&lt;/i&gt;', $result['html']);
+    }
+
+    #[Test]
+    public function flashWithInvalidUtf8IsStillDelivered(): void
+    {
+        $result = $this->makeController()->buildFragment('', ['flash' => ['errors' => ["conexi\xF3n"]]]);
+
+        $this->assertNotEmpty(json_decode($result['headers']['HX-Trigger'], true)['fs:flash']['errors'][0]);
     }
 
     #[Test]

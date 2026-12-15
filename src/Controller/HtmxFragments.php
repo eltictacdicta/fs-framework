@@ -68,7 +68,8 @@ trait HtmxFragments
             $trigger[$name] = $detail;
         }
         if (!empty($trigger)) {
-            $headers['HX-Trigger'] = json_encode($trigger, JSON_UNESCAPED_UNICODE);
+            // ASCII only: browsers read header bytes as Latin-1, so raw UTF-8 shows as mojibake.
+            $headers['HX-Trigger'] = json_encode($trigger, JSON_INVALID_UTF8_SUBSTITUTE);
         }
 
         // OOB flash block — opt-in, <template>-wrapped, only with non-empty payload
@@ -79,13 +80,13 @@ trait HtmxFragments
             if ($hasContent) {
                 $alerts = '';
                 foreach ($cleaned['errors'] as $err) {
-                    $alerts .= '<div class="alert alert-danger">' . $err . '</div>';
+                    $alerts .= '<div class="alert alert-danger">' . htmlspecialchars($err, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>';
                 }
                 foreach ($cleaned['messages'] as $msg) {
-                    $alerts .= '<div class="alert alert-success">' . $msg . '</div>';
+                    $alerts .= '<div class="alert alert-success">' . htmlspecialchars($msg, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>';
                 }
                 foreach ($cleaned['advices'] as $adv) {
-                    $alerts .= '<div class="alert alert-info">' . $adv . '</div>';
+                    $alerts .= '<div class="alert alert-info">' . htmlspecialchars($adv, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '</div>';
                 }
                 $oobBlock = '<template><div id="fs-htmx-flash" hx-swap-oob="true">' . $alerts . '</div></template>';
             }
@@ -113,16 +114,7 @@ trait HtmxFragments
      */
     protected function noContentWithFlash(): void
     {
-        $result = $this->buildFragment('', ['status' => 204]);
-        $flash = $this->flashPayload();
-        $hasContent = !empty($flash['errors']) || !empty($flash['messages']) || !empty($flash['advices']);
-        if ($hasContent) {
-            $result['headers']['HX-Trigger'] = json_encode(
-                ['fs:flash' => $flash],
-                JSON_UNESCAPED_UNICODE
-            );
-        }
-        $this->emit($result);
+        $this->emit($this->buildFragment('', ['status' => 204, 'flash' => $this->flashPayload()]));
     }
 
     /**
