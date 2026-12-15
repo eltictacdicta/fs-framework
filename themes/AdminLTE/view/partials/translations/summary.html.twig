@@ -1,0 +1,18 @@
+{#
+ # Cuánto falta por traducir de lo que se está viendo. Se vuelve a pedir
+ # después de guardar un texto (evento fs:translation-saved).
+ # Variables: total, faltan, url_resumen.
+ #}
+{% set hechos = total - faltan %}
+{% set pct = total > 0 ? (100 * hechos / total)|round(0, 'floor') : 100 %}
+<div class="traducciones-resumen" hx-get="{{ url_resumen }}" hx-trigger="fs:translation-saved from:document" hx-swap="outerHTML">
+   <div class="progress" style="margin-bottom: 4px;">
+      <div class="progress-bar {{ faltan > 0 ? 'progress-bar-warning' : 'progress-bar-success' }}" style="width: {{ pct }}%;">{{ pct }}%</div>
+   </div>
+   {% if faltan > 0 %}
+   <strong class="text-danger">{{ trans('translations-missing-count', {'%count%': faltan}) }}</strong>
+   {% else %}
+   <strong class="text-success"><i class="fa fa-check"></i> {{ trans('translations-complete') }}</strong>
+   {% endif %}
+   <span class="text-muted">· {{ trans('translations-done-of', {'%done%': hechos, '%total%': total}) }}</span>
+</div>

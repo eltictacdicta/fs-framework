@@ -20,15 +20,18 @@
 namespace FSFramework\Translation;
 
 use Symfony\Component\Translation\Translator;
+use Symfony\Component\Translation\Loader\ArrayLoader;
 use Symfony\Component\Translation\Loader\YamlFileLoader;
 use Symfony\Component\Translation\Loader\JsonFileLoader;
+use FSFramework\Core\ThemeManager;
 use FSFramework\Translation\FS2025JsonLoader;
 
 /**
  * FSTranslator - Sistema de internacionalización para FSFramework
  * 
  * Wrapper sobre Symfony Translation Component que proporciona:
- * - Carga YAML del core (`/translations`), luego el catálogo de plugins vía
+ * - Carga YAML del core (`/translations`), el del tema activo
+ *   (`/themes/{Tema}/translations`) y luego el catálogo de plugins vía
  *   `loadAllPluginTranslations()` (lista explícita PLUGINS / $GLOBALS['plugins'] o,
  *   si no hay lista, escaneo de `plugins/` excluyendo respaldos `*_back`).
  * - Soporte para archivos YAML (nuevo formato) y JSON (compatibilidad FS2025)
@@ -66,6 +69,9 @@ class FSTranslator
 
     /** @var array<string> Plugins ya cargados para evitar duplicados */
     private static array $loadedPlugins = [];
+
+    /** @var array<string, true> Locales de los ficheros del origen que se está cargando */
+    private static array $fileLocales = [];
 
     /** @var bool Si el traductor ya fue inicializado */
     private static bool $initialized = false;
@@ -111,11 +117,16 @@ class FSTranslator
         self::$instance->addLoader('json', new CachedFileLoader(new JsonFileLoader(), $cacheDir));
         self::$instance->addLoader('fs2025json', new CachedFileLoader(new FS2025JsonLoader(), $cacheDir));
 
+        self::$instance->addLoader('array', new ArrayLoader());
+
         // Configurar fallbacks: locale específico -> idioma base -> idioma por defecto
         self::configureFallbacks();
 
         // Traducciones del core
         self::loadCoreTranslations();
+
+        // Traducciones del tema activo: pueden redefinir las del core, y los plugins las del tema
+        self::loadThemeTranslations();
 
         // Catálogo de plugins: misma política que loadAllPluginTranslations() (delegada en core)
         self::loadAllPluginTranslations();
@@ -235,6 +246,7 @@ class FSTranslator
             self::loadFS2025Translations($jsonPath, $pluginName);
         }
 
+        self::applyOverrides('plugin:' . $pluginName);
         self::$loadedPlugins[] = $pluginName;
     }
 
@@ -396,6 +408,61 @@ class FSTranslator
         }
 
         self::loadTranslationsFromDirectory($translationsPath, 'yaml', 'core');
+        self::applyOverrides('core');
+    }
+
+    /**
+     * Carga las traducciones del tema activo (themes/{Tema}/translations).
+     */
+    private static function loadThemeTranslations(): void
+    {
+        $basePath = self::$basePath ?? self::detectBasePath();
+        $theme = ThemeManager::getInstance()->getActiveTheme();
+
+        self::loadTranslationsFromDirectory(
+            $basePath . '/themes/' . $theme . self::TRANSLATIONS_DIR,
+            'yaml',
+            $theme
+        );
+        self::applyOverrides('theme:' . $theme);
+    }
+
+    /**
+     * Textos personalizados en admin_translations, encima de los ficheros que
+     * se acaban de cargar de ese mismo origen: así no alteran el orden core →
+     * tema → plugins. También en las variantes regionales que traiga el origen
+     * (es_ES), que si no ganarían al idioma.
+     */
+    private static function applyOverrides(string $source): void
+    {
+        $fileLocales = self::$fileLocales;
+        self::$fileLocales = [];
+
+        foreach (self::overrides()[$source] ?? [] as $locale => $domains) {
+            $targets = array_filter(
+                array_keys($fileLocales),
+                static fn (string $fileLocale): bool => InterfaceCatalog::language($fileLocale) === $locale
+            );
+            foreach (array_unique([$locale, ...$targets]) as $target) {
+                foreach ($domains as $domain => $messages) {
+                    self::$instance->addResource('array', $messages, $target, $domain);
+                }
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array<string, array<string, array<string, string>>>>
+     */
+    private static function overrides(): array
+    {
+        try {
+            return class_exists('fs_translation') ? \fs_translation::overrides() : [];
+        } catch (\Throwable $e) {
+            // Sin base de datos (instalador, error de conexión) valen los ficheros.
+            error_log('FSTranslator: ' . $e->getMessage());
+            return [];
+        }
     }
 
     /**
@@ -430,6 +497,7 @@ class FSTranslator
                 $loaderFormat = (pathinfo($file, PATHINFO_EXTENSION) === 'yml') ? 'yaml' : $format;
 
                 $translator->addResource($loaderFormat, $filePath, $locale, $domain);
+                self::$fileLocales[$locale] = true;
             }
         }
     }
@@ -469,6 +537,7 @@ class FSTranslator
 
                 // Usar el loader especializado para FS2025
                 $translator->addResource('fs2025json', $filePath, $locale, 'messages');
+                self::$fileLocales[$locale] = true;
             }
         }
     }

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Document   : fs_translations.xml
+    Description:
+        Textos de la interfaz personalizados desde admin_translations. Se
+        aplican por encima de los ficheros de traducciones de su origen.
+        `id` es sha1(source|domain|locale|translation_key): la clave de
+        traducción distingue mayúsculas y es larga para un índice único.
+-->
+<tabla>
+    <columna>
+        <nombre>id</nombre>
+        <tipo>character varying(40)</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>source</nombre>
+        <tipo>character varying(100)</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>domain</nombre>
+        <tipo>character varying(50)</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>locale</nombre>
+        <tipo>character varying(5)</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>translation_key</nombre>
+        <tipo>text</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <columna>
+        <nombre>content</nombre>
+        <tipo>text</tipo>
+        <nulo>NO</nulo>
+    </columna>
+    <restriccion>
+        <nombre>fs_translations_pkey</nombre>
+        <consulta>PRIMARY KEY (id)</consulta>
+    </restriccion>
+</tabla>

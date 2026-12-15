@@ -1,0 +1,72 @@
+{#
+ # Editor de traducciones: resumen, filtro, tabla y paginación.
+ # La página tiene que cargar htmx (Macro/Htmx) y Macro/HtmxCrud.
+ #
+ # editor: filas, total, faltan, encontradas, pagina, paginas, query, solo_faltan,
+ #   idioma_nombre, url (conserva origen e idioma), campos (ocultos del filtro).
+ #}
+<style>
+   .traducciones-tabla td { vertical-align: middle !important; }
+   .traduccion-clave { width: 22%; word-break: break-word; }
+   .traduccion-origen { width: 32%; white-space: normal; word-break: break-word; }
+   /* AdminLTE pone overflow en .wrapper y así nada puede quedar fijo dentro. */
+   .wrapper { overflow: clip !important; }
+   .traducciones-pie { position: sticky; bottom: 0; z-index: 2; box-shadow: 0 -2px 6px rgba(0, 0, 0, .08); }
+   .traduccion-estado { width: 120px; white-space: nowrap; }
+</style>
+<div class="box">
+   <div class="box-header with-border">
+      <div class="row">
+         <div class="col-sm-5">
+            {% include 'partials/translations/summary.html.twig' with {total: editor.total, faltan: editor.faltan, url_resumen: editor.url ~ '&action=summary'} only %}
+         </div>
+         <div class="col-sm-7">
+            <form method="get" action="index.php" class="form-inline text-right" role="search">
+               {% for nombre, valor in editor.campos %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}
+               <input type="search" name="query" value="{{ editor.query }}" class="form-control input-sm" placeholder="{{ trans('translations-search') }}" aria-label="{{ trans('translations-search') }}">
+               <select name="ver" class="form-control input-sm" aria-label="{{ trans('translations-show') }}">
+                  <option value="faltan" {% if editor.solo_faltan %}selected{% endif %}>{{ trans('translations-only-missing') }}</option>
+                  <option value="todo" {% if not editor.solo_faltan %}selected{% endif %}>{{ trans('translations-all') }}</option>
+               </select>
+               <button type="submit" class="btn btn-sm btn-primary"><i class="fa fa-search"></i> {{ trans('translations-filter') }}</button>
+            </form>
+         </div>
+      </div>
+   </div>
+   <div class="box-body table-responsive no-padding">
+      <table class="table table-hover traducciones-tabla">
+         <thead>
+            <tr>
+               <th>{{ trans('translations-key') }}</th>
+               <th>{{ trans('translations-original') }}</th>
+               <th>{{ editor.idioma_nombre }}</th>
+               <th></th>
+            </tr>
+         </thead>
+         <tbody>
+            {% for fila in editor.filas %}
+            {% include 'partials/translations/row.html.twig' with {fila: fila, url_guardar: editor.url ~ '&action=save'} only %}
+            {% else %}
+            <tr><td colspan="4" class="text-center text-muted" style="padding: 30px;">
+               {{ trans(editor.solo_faltan and not editor.query ? 'translations-nothing-missing' : 'translations-nothing-found') }}
+            </td></tr>
+            {% endfor %}
+         </tbody>
+      </table>
+   </div>
+   <div class="box-footer clearfix traducciones-pie">
+      <button type="button" class="btn btn-primary" data-guardar-traducciones="{{ trans('translations-save') }}" disabled>
+         <i class="fa fa-save"></i> <span data-texto>{{ trans('translations-save') }}</span>
+      </button>
+      &nbsp;<small class="text-muted">{{ trans('translations-autosave') }}</small>
+      {% if editor.paginas > 1 %}
+      {% set base = editor.url ~ '&ver=' ~ (editor.solo_faltan ? 'faltan' : 'todo') ~ '&query=' ~ editor.query|url_encode %}
+      <ul class="pagination pagination-sm no-margin pull-right">
+         {% if editor.pagina > 1 %}<li><a href="{{ base }}&pagina={{ editor.pagina - 1 }}">&laquo;</a></li>{% endif %}
+         <li class="active"><span>{{ trans('translations-page-of', {'%page%': editor.pagina, '%pages%': editor.paginas}) }}</span></li>
+         {% if editor.pagina < editor.paginas %}<li><a href="{{ base }}&pagina={{ editor.pagina + 1 }}">&raquo;</a></li>{% endif %}
+      </ul>
+      {% endif %}
+   </div>
+</div>
+<script src="view/js/translations-editor.js" {{ csp_nonce_attr() }} defer></script>

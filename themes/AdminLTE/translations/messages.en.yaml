@@ -23,7 +23,6 @@ loading: 'Loading...'
 error: 'Error'
 success: 'Success'
 warning: 'Warning'
-info: 'Information'
 
 # Navigation
 back_to_list: 'Back to list'
@@ -95,7 +94,6 @@ agents: 'Agents'
 password: 'Password'
 new_password: 'New Password'
 confirm_password: 'Confirm Password'
-admin: 'Administrator'
 default_homepage_option: 'Default (first menu page)'
 home_page: 'Home page'
 last_login: 'Last Login'
@@ -112,11 +110,26 @@ select_all: 'Select All'
 deselect_all: 'Deselect All'
 
 # Login
-login: 'Log In'
-logout: 'Log Out'
 forgot_password: 'Forgot your password?'
 
 # Errors
 access_denied: 'Access Denied'
 page_not_found: 'Page Not Found'
 db_connection_error: 'Database connection error'
+
+# Header and footer
+created_with: "Created with"
+version: "Version"
+queries: "Queries"
+transactions: "Transactions"
+page_processed_in: "Page processed in"
+sql_queries: "SQL queries"
+quick_access: "Quick access"
+empty: "Empty"
+updates_available: "Updates available"
+recent_changes: "Recent changes"
+created: "Created"
+modified: "Modified"
+profile: "Profile"
+open-plugin-store: "Open plugin store"
+plugin-store-moved-to-system-updater: "The plugin store is no longer part of the core. It is managed from the system_updater plugin."

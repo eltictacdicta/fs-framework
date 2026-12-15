@@ -56,6 +56,12 @@ echo trans('delete-confirm');
 
 ## Estructura de Archivos
 
+### Orden de carga
+
+Los catálogos se cargan como **core → tema activo → plugins**. Si una clave se repite, gana el último. El del tema vive en `themes/{Tema}/translations/messages.{locale}.yaml`.
+
+`tests/Translation/TemplateTranslationKeysTest.php` falla si una plantilla del core o del tema usa una clave sin texto en `es` o `en`.
+
 ### Para el Core (FSFramework)
 
 ```
@@ -336,3 +342,36 @@ FSTranslator::reset(): void
 __('mensaje');                          // Traducción simple
 trans('mensaje', ['%var%' => 'valor']); // Con parámetros
 ```
+
+## Qué falta por traducir
+
+### Interfaz: `admin_translations`
+
+**Administración → Traducciones** (solo administradores) lista el core, el tema
+activo y cada plugin activo con los textos que faltan en cada idioma, y permite
+traducirlos ahí mismo.
+
+- Un texto falta cuando su clave no existe o está vacía en ese idioma, aunque
+  exista en otro. `es_ES` cuenta como `es`.
+- Lo editado se guarda en la tabla `fs_translations`, no en los YAML: así una
+  actualización del core o de un plugin no lo borra. `FSTranslator` lo aplica
+  encima de los ficheros de su mismo origen, sin alterar el orden core → tema →
+  plugins.
+- Se puede descargar el YAML con los cambios para incorporarlo al repositorio.
+- No se guarda una traducción que pierda o invente un parámetro (`%name%`).
+- Solo se ven los textos que pasan por el traductor: los escritos directamente
+  en una plantilla hay que convertirlos antes en claves.
+
+### Contenido del catálogo: `traducciones_catalogo`
+
+La página del plugin `catalogo_core` hace lo mismo con familias, artículos,
+grupos de opcionales y opcionales, en los idiomas activos del catálogo. Otro
+plugin puede reutilizar el editor incluyendo
+`partials/translations/editor.html.twig` (ver sus variables en la plantilla).
+
+Desde la misma página se descarga un JSON con lo que falta en un idioma, para
+que lo rellene un modelo de traducción, y se importa la respuesta (fichero o
+texto pegado). Antes de guardar se previsualizan todos los textos cotejados con
+el catálogo: se pueden corregir y elegir cuáles entran. No se admiten si la
+clave no existe, si el original no coincide o si no caben; una traducción vacía
+no borra nada.

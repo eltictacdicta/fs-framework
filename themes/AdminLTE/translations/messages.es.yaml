@@ -64,7 +64,6 @@ name: 'Nombre'
 surname: 'Apellidos'
 full_name: 'Nombre completo'
 dni_cif: 'DNI/CIF'
-email: 'Email'
 phone: 'Teléfono'
 position: 'Cargo'
 address: 'Dirección'
@@ -120,3 +119,20 @@ forgot_password: '¿Has olvidado la contraseña?'
 access_denied: 'Acceso denegado'
 page_not_found: 'Página no encontrada'
 db_connection_error: 'Error de conexión a la base de datos'
+
+# Cabecera y pie
+created_with: "Creado con"
+version: "Versión"
+queries: "Consultas"
+transactions: "Transacciones"
+page_processed_in: "Página procesada en"
+sql_queries: "Consultas SQL"
+quick_access: "Acceso rápido"
+empty: "Vacío"
+updates_available: "Hay actualizaciones disponibles"
+recent_changes: "Cambios recientes"
+created: "Creado"
+modified: "Modificado"
+profile: "Perfil"
+open-plugin-store: "Abrir tienda de plugins"
+plugin-store-moved-to-system-updater: "La tienda de plugins ya no forma parte del núcleo. Se administra desde el plugin system_updater."

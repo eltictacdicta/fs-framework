@@ -621,9 +621,9 @@ for as long as the page must stay administrator-only.
 
 #### Core scope
 
-The nine core pages declared admin-only are `admin_users`, `admin_user`,
+The ten core pages declared admin-only are `admin_users`, `admin_user`,
 `admin_rol`, `admin_info`, `admin_email`, `admin_system_branding`,
-`admin_stealth`, `admin_orden_menu` and `admin_agentes`. **`admin_home` stays
+`admin_stealth`, `admin_orden_menu`, `admin_agentes` and `admin_translations`. **`admin_home` stays
 accessible** (it is the default landing page).
 
 #### Migration

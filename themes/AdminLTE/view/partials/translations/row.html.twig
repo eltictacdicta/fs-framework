@@ -1,0 +1,41 @@
+{#
+ # Fila de un texto: el original y su traducción, que se guarda al salir del
+ # campo. La comparten admin_translations y las páginas de contenido de los
+ # plugins (traducciones_catalogo).
+ #
+ # fila: clave (la que se envía), etiqueta, origen, texto, falta; opcionales:
+ #   nota, url, personalizada (tiene un texto del fichero al que volver),
+ #   maximo, error, guardada.
+ # url_guardar: recibe por POST `clave` y `texto` y devuelve esta misma fila.
+ #}
+{% set larga = fila.origen|length > 90 or fila.texto|length > 90 or "\n" in fila.origen or "\n" in fila.texto %}
+<tr class="{{ fila.error|default('') ? 'danger' : (fila.falta ? 'warning' : '') }}">
+   <td class="traduccion-clave">
+      {% if fila.url|default('') %}<a href="{{ fila.url }}" target="_blank">{{ fila.etiqueta }}</a>{% else %}<code>{{ fila.etiqueta }}</code>{% endif %}
+      {% if fila.nota|default('') %}<br><small class="text-muted">{{ fila.nota }}</small>{% endif %}
+   </td>
+   <td class="traduccion-origen">{% if fila.origen %}{{ fila.origen|nl2br }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+   <td>
+      {% set atributos %}name="texto" class="form-control input-sm" aria-label="{{ trans('translations-translation') }}: {{ fila.etiqueta }}"
+         hx-post="{{ url_guardar }}" hx-vals="{{ {'clave': fila.clave}|json_encode }}" hx-trigger="change" hx-target="closest tr" hx-swap="outerHTML"{% if fila.maximo|default(0) %} maxlength="{{ fila.maximo }}"{% endif %}{% endset %}
+      {% if larga %}
+      <textarea {{ atributos }} rows="{{ min(6, 1 + (max(fila.origen|length, fila.texto|length) / 70)|round(0, 'floor')) }}">{{ fila.texto }}</textarea>
+      {% else %}
+      <input type="text" {{ atributos }} value="{{ fila.texto }}" autocomplete="off">
+      {% endif %}
+      {% if fila.error|default('') %}<small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ fila.error }}</small>{% endif %}
+   </td>
+   <td class="traduccion-estado">
+      {% if fila.guardada|default(false) %}
+      <span class="text-success"><i class="fa fa-check"></i> {{ trans('translations-saved') }}</span>
+      {% elseif fila.falta %}
+      <span class="label label-warning">{{ trans('translations-missing') }}</span>
+      {% endif %}
+      {% if fila.personalizada|default(false) %}
+      <button type="button" class="btn btn-xs btn-link" title="{{ trans('translations-restore-title') }}"
+              hx-post="{{ url_guardar }}" hx-vals="{{ {'clave': fila.clave, 'texto': ''}|json_encode }}" hx-target="closest tr" hx-swap="outerHTML">
+         <i class="fa fa-undo"></i> {{ trans('translations-restore') }}
+      </button>
+      {% endif %}
+   </td>
+</tr>

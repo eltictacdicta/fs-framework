@@ -30,10 +30,11 @@ require_once FS_FOLDER . '/controller/admin_system_branding.php';
 require_once FS_FOLDER . '/controller/admin_stealth.php';
 require_once FS_FOLDER . '/controller/admin_orden_menu.php';
 require_once FS_FOLDER . '/controller/admin_agentes.php';
+require_once FS_FOLDER . '/controller/admin_translations.php';
 require_once FS_FOLDER . '/controller/admin_home.php';
 
 /**
- * PA-07: exactly the nine scoped core pages declare `#[AdminOnly]`; `admin_home`
+ * PA-07: exactly the ten scoped core pages declare `#[AdminOnly]`; `admin_home`
  * stays accessible.
  */
 final class AdminOnlyScopeTest extends TestCase
@@ -55,6 +56,7 @@ final class AdminOnlyScopeTest extends TestCase
             'admin_stealth' => ['admin_stealth'],
             'admin_orden_menu' => ['admin_orden_menu'],
             'admin_agentes' => ['admin_agentes'],
+            'admin_translations' => ['admin_translations'],
         ];
     }
 
@@ -73,6 +75,7 @@ final class AdminOnlyScopeTest extends TestCase
             'admin_stealth',
             'admin_orden_menu',
             'admin_agentes',
+            'admin_translations',
         ];
     }
 

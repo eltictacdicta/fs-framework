@@ -1,0 +1,95 @@
+{#
+ # Traducciones de la interfaz: cuánto falta en el core, el tema y cada plugin,
+ # y editor de los textos de uno de ellos en un idioma.
+ #}
+{% import 'Macro/Htmx.html.twig' as htmx %}
+{% import 'Macro/HtmxCrud.html.twig' as crud %}
+{% include 'header.html.twig' %}
+{{ htmx.boot() }}
+{{ crud.boot() }}
+
+<div class="container-fluid" style="padding-top: 15px;">
+{% if fsc.editor %}
+   <div class="row" style="margin-bottom: 10px;">
+      <div class="col-sm-7">
+         <h3 style="margin: 0 0 8px;">
+            <a href="{{ fsc.url() }}" class="btn btn-sm btn-default"><i class="fa fa-arrow-left"></i> {{ trans('translations-title') }}</a>
+            &nbsp;{{ fsc.sources[fsc.source].name }}
+         </h3>
+      </div>
+      <div class="col-sm-5 text-right">
+         {% for domain in fsc.domains %}
+         <a class="btn btn-sm btn-default" href="{{ fsc.editor.url }}&action=export&domain={{ domain|url_encode }}" title="{{ trans('translations-export-title') }}">
+            <i class="fa fa-download"></i> {{ domain }}.{{ fsc.locale }}.yaml
+         </a>
+         {% endfor %}
+      </div>
+   </div>
+   <ul class="nav nav-tabs" style="margin-bottom: 10px;">
+      {% for code, name in fsc.languages.used %}
+      <li{% if code == fsc.locale %} class="active"{% endif %}><a href="{{ fsc.url() }}&source={{ fsc.source|url_encode }}&locale={{ code }}">{{ name }}</a></li>
+      {% endfor %}
+      {% if fsc.languages.used[fsc.locale] is not defined %}
+      <li class="active"><a href="{{ fsc.editor.url }}">{{ fsc.editor.idioma_nombre }}</a></li>
+      {% endif %}
+      <li class="dropdown">
+         <a href="#" class="dropdown-toggle" data-toggle="dropdown"><i class="fa fa-plus"></i> {{ trans('translations-add-language') }} <span class="caret"></span></a>
+         <ul class="dropdown-menu">
+            {% for code, name in fsc.languages.available %}
+            <li><a href="{{ fsc.url() }}&source={{ fsc.source|url_encode }}&locale={{ code }}">{{ name }}</a></li>
+            {% endfor %}
+         </ul>
+      </li>
+   </ul>
+   {% include 'partials/translations/editor.html.twig' with {editor: fsc.editor} only %}
+{% else %}
+   <h3 style="margin-top: 0;"><i class="fa fa-language"></i> {{ trans('translations-title') }}</h3>
+   <p class="text-muted">{{ trans('translations-intro') }}</p>
+   {% if fsc.content_pages %}
+   <p>
+      {% for page, title in fsc.content_pages %}
+      <a class="btn btn-sm btn-default" href="index.php?page={{ page }}"><i class="fa fa-tags"></i> {{ trans(title) }}</a>
+      {% endfor %}
+   </p>
+   {% endif %}
+   <div class="box">
+      <div class="box-body table-responsive no-padding">
+         <table class="table table-hover">
+            <thead>
+               <tr>
+                  <th>{{ trans('translations-source') }}</th>
+                  <th class="text-right">{{ trans('translations-texts') }}</th>
+                  {% for code, name in fsc.languages.used %}<th class="text-center">{{ name }}</th>{% endfor %}
+               </tr>
+            </thead>
+            <tbody>
+               {% for id, source in fsc.sources %}
+               <tr>
+                  <td>
+                     <i class="fa {{ {core: 'fa-cube', theme: 'fa-paint-brush', plugin: 'fa-plug'}[source.type] }} text-muted" title="{{ trans('translations-type-' ~ source.type) }}"></i>
+                     {{ source.name }}
+                  </td>
+                  {% if source.total == 0 %}
+                  <td class="text-right text-muted">0</td>
+                  <td colspan="{{ fsc.languages.used|length }}" class="text-muted"><small>{{ trans('translations-no-texts') }}</small></td>
+                  {% else %}
+                  <td class="text-right">{{ source.total }}</td>
+                  {% for code, name in fsc.languages.used %}
+                  {% set missing = source.missing[code] %}
+                  <td class="text-center">
+                     <a href="{{ fsc.url() }}&source={{ id|url_encode }}&locale={{ code }}{{ missing == 0 ? '&ver=todo' : '' }}"
+                        class="label {{ missing == 0 ? 'label-success' : (missing == source.total ? 'label-danger' : 'label-warning') }}">
+                        {% if missing == 0 %}<i class="fa fa-check"></i> {{ trans('translations-complete') }}{% else %}{{ trans('translations-missing-count', {'%count%': missing}) }}{% endif %}
+                     </a>
+                  </td>
+                  {% endfor %}
+                  {% endif %}
+               </tr>
+               {% endfor %}
+            </tbody>
+         </table>
+      </div>
+   </div>
+{% endif %}
+</div>
+{% include 'footer.html.twig' %}
