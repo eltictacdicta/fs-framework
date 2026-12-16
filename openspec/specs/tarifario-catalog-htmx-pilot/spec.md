@@ -9,10 +9,10 @@ First htmx adoption pilot in `plugins/tarifario/`: GET fragment flows of `tarif_
 | ID | Requirement | Strength |
 |----|-------------|----------|
 | TCP-01 | Lazy-load of family rows MUST use hx attributes (`hx-get` to the existing fragment action, `hx-target` to the row body, `hx-swap="innerHTML"`); the replaced `$.ajax` fetch path (`loadArticulos`/`toggleFamilia` loading) MUST be removed from `catalogo-main.js`. | MUST |
-| TCP-02 | View-mode refetch and sort refetch MUST be driven by `hx-get` requests carrying the same action and parameters as today's refetch. | MUST |
+| TCP-02 | Sort refetch MUST be driven by `hx-get` requests carrying the same action and parameters as today's refetch. | MUST |
 | TCP-03 | Load-more MUST append rows via `hx-swap="beforeend"` onto the load-more target rendered by the fragment template. | MUST |
 | TCP-04 | Full-page filters (tarifa, familia, text) MUST use `hx-get` with URL push so URL and content update together. | MUST |
-| TCP-05 | Responses for hx consumers MUST be identical to those for current `$.ajax` fragment consumers: same endpoints (`htmx_articulos` / `htmx_articulos_agrupados`), same query params, same fragment templates. | MUST |
+| TCP-05 | Responses for hx consumers MUST be identical to those for current `$.ajax` fragment consumers: same endpoints (`htmx_articulos`), same query params, same fragment templates. | MUST |
 | TCP-06 | JSON POST toggles, inline edit, jQuery UI sortable, and file exports MUST keep working through the existing jQuery code. | MUST |
 | TCP-07 | An `htmx:after:swap` re-init shim (htmx 4 colon-style event) MUST restore `initInlineEdit`/`initSortable` bindings for swapped regions. | MUST |
 | TCP-08 | The plugin's dead private `is_htmx_request()` MUST be removed; HX detection MUST delegate to `fs_controller::isHtmxRequest()`. | MUST |
@@ -32,14 +32,14 @@ Lazy-load of family rows MUST use hx attributes (`hx-get` to the existing fragme
 
 ### Requirement: TCP-02 — View-mode and sort refetch via hx-get
 
-View-mode refetch and sort refetch MUST be driven by `hx-get` requests carrying the same action and parameters as today's refetch.
+Sort refetch MUST be driven by `hx-get` requests carrying the same action and parameters as today's refetch.
 
-#### Scenario: view-mode and sort refetch
+#### Scenario: sort refetch
 
-- **GIVEN** the user switches view mode or changes sort
+- **GIVEN** the user changes sort
 - **WHEN** the `hx-get` refetch executes
 - **THEN** the target region is replaced via the same fragment action and template as before
-- **AND** the rendered fragment reflects the requested view mode and sort
+- **AND** the rendered fragment reflects the requested sort
 
 ### Requirement: TCP-03 — Load-more appends with beforeend
 
@@ -65,7 +65,7 @@ Full-page filters (tarifa, familia, text) MUST use `hx-get` with URL push so URL
 
 ### Requirement: TCP-05 — Response parity with $.ajax consumers
 
-Responses for hx consumers MUST be identical to those for current `$.ajax` fragment consumers: same endpoints (`htmx_articulos` / `htmx_articulos_agrupados`), same query params, same fragment templates.
+Responses for hx consumers MUST be identical to those for current `$.ajax` fragment consumers: same endpoints (`htmx_articulos`), same query params, same fragment templates.
 
 #### Scenario: response parity with $.ajax consumers
 
