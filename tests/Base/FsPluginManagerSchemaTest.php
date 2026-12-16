@@ -19,4 +19,15 @@ final class FsPluginManagerSchemaTest extends TestCase
         $this->assertSame([], $result['changes']);
         $this->assertSame([], $result['errors']);
     }
+
+    public function testDescriptionHtmlBecomesPlainTextWithLineBreaks(): void
+    {
+        $toText = new \ReflectionMethod(\fs_plugin_manager::class, 'descriptionToText');
+
+        $this->assertSame(
+            "Genera datos de prueba y más.\nLicencia LGPL 3\nAccesible desde: Admin > FSDK",
+            $toText->invoke(null, "Genera datos\nde prueba y más.<br/>\nLicencia LGPL 3<br/>\n<b>Accesible desde</b>: Admin &gt; FSDK")
+        );
+        $this->assertSame('Texto normal', $toText->invoke(null, "Texto normal\n"));
+    }
 }

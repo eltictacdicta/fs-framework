@@ -980,6 +980,8 @@ class fs_plugin_manager
             $plugin['description'] = file_get_contents($this->pluginsPath($plugin_name . '/description'));
         }
 
+        $plugin['description'] = self::descriptionToText((string) $plugin['description']);
+
         if (isset($ini_file['require']) && $ini_file['require'] != '') {
             $plugin['require'] = array_map('trim', explode(',', $ini_file['require']));
         }
@@ -994,6 +996,18 @@ class fs_plugin_manager
         }
 
         return $plugin;
+    }
+
+    /**
+     * Las descripciones de plugins antiguos traen HTML (<br/>, <b>, &gt;).
+     * Se devuelven como texto plano con saltos de línea: las vistas lo escapan.
+     */
+    private static function descriptionToText(string $description): string
+    {
+        $text = preg_replace('/\s+/', ' ', $description) ?? $description;
+        $text = preg_replace('#\s*(?:<br\s*/?>|</p>)\s*#i', "\n", $text) ?? $text;
+
+        return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
     }
 
     private function rename_plugin($name, $base_path = null)

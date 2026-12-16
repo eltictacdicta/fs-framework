@@ -16,7 +16,7 @@
         <tr{{ tr_class|raw }}>
             <td>{{ value.name }}</td>
             <td>
-                <p>{{ value.description }}</p>
+                <p>{{ value.description|nl2br }}</p>
                 {% if value.requires_support is defined and value.requires_support %}
                 <div class="alert alert-danger" style="margin-top: 10px; margin-bottom: 10px;">
                     <i class="fa fa-ban" aria-hidden="true"></i>&nbsp;
