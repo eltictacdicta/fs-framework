@@ -12,6 +12,7 @@ declare(strict_types=1);
 
 namespace Tests\Base;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\FakeIdioma;
 use Tests\Support\IdiomaModelFakeDb;
@@ -155,8 +156,9 @@ final class IdiomaModelTest extends TestCase
         $model = $this->model($db);
 
         $before = $model->defaultCode();
-        $model->normalize_default();
+        $this->assertTrue($model->normalize_default());
 
+        $this->assertTrue($db->committed, 'a standalone call must commit: the connection has autocommit off');
         $this->assertCount(1, $db->activeDefaults(), 'exactly one active default must remain flagged');
         $this->assertSame($before, $model->defaultCode(), 'normalization must not change the resolved default');
     }
@@ -222,6 +224,54 @@ final class IdiomaModelTest extends TestCase
         $this->assertTrue($model->delete());
         $this->assertArrayNotHasKey('fr', $db->idiomas);
         $this->assertArrayHasKey('es', $db->idiomas);
+    }
+
+    // --- atomicity: a failure at any statement leaves the registry untouched
+
+    /**
+     * @param callable(FakeIdioma): bool $mutation
+     */
+    #[DataProvider('failingMutations')]
+    public function test_a_failed_statement_rolls_everything_back(callable $mutation, int $failAt): void
+    {
+        $db = new IdiomaModelFakeDb([
+            ['codidioma' => 'es', 'nombre' => 'Español', 'activo' => true, 'por_defecto' => true],
+            ['codidioma' => 'fr', 'nombre' => 'Français', 'activo' => true, 'por_defecto' => false],
+        ]);
+        $before = $db->idiomas;
+        $db->failExecNumber = $failAt;
+
+        $this->assertFalse($mutation($this->model($db)));
+        $this->assertTrue($db->rolledback);
+        $this->assertFalse($db->committed);
+        $this->assertSame($before, $db->idiomas);
+    }
+
+    /**
+     * @return iterable<string, array{callable(FakeIdioma): bool, int}>
+     */
+    public static function failingMutations(): iterable
+    {
+        $setDefault = static fn (FakeIdioma $m): bool => $m->set_default('fr');
+        $save = static function (FakeIdioma $m): bool {
+            $m->codidioma = 'en';
+            $m->nombre = 'English';
+            $m->por_defecto = true;
+
+            return $m->save();
+        };
+        $delete = static function (FakeIdioma $m): bool {
+            $m->codidioma = 'fr';
+
+            return $m->delete();
+        };
+
+        // The last statement of each one restores the single default.
+        foreach (['set_default' => [$setDefault, 3], 'save' => [$save, 3], 'delete' => [$delete, 2]] as $name => [$mutation, $statements]) {
+            for ($i = 1; $i <= $statements; $i++) {
+                yield "$name, statement $i" => [$mutation, $i];
+            }
+        }
     }
 
     // --- CI-05: idempotent single-row seed ---------------------------------

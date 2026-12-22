@@ -154,21 +154,26 @@ class idioma extends \fs_model
 
         $this->db->begin_transaction();
 
-        $ok = $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;')
+        // FALSE: exec() would otherwise commit on its own and defeat the rollback.
+        $ok = $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;', FALSE)
             && $this->db->exec(
                 'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE, activo = TRUE WHERE codidioma = '
-                . $this->var2str($codidioma) . ';'
+                . $this->var2str($codidioma) . ';',
+                FALSE
             );
 
-        if (!$ok) {
-            $this->db->rollback();
-            return false;
+        return $this->finish_transaction($ok && $this->apply_default_invariant());
+    }
+
+    private function finish_transaction(bool $ok): bool
+    {
+        if ($ok && $this->db->commit()) {
+            return true;
         }
 
-        $this->normalize_default();
-        $this->db->commit();
+        $this->db->rollback();
 
-        return true;
+        return false;
     }
 
     /**
@@ -177,17 +182,30 @@ class idioma extends \fs_model
      * Split into PHP statements because a single UPDATE ... WHERE (SELECT ...
      * FROM the same table) raises MySQL error 1093.
      */
-    public function normalize_default(): void
+    public function normalize_default(): bool
     {
-        $this->db->exec(
-            'UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE AND activo = FALSE;'
-        );
+        $this->db->begin_transaction();
+
+        return $this->finish_transaction($this->apply_default_invariant());
+    }
+
+    /**
+     * Must run inside a transaction: exec(.., FALSE) leaves the commit to the caller.
+     */
+    private function apply_default_invariant(): bool
+    {
+        if (!$this->db->exec(
+            'UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE AND activo = FALSE;',
+            FALSE
+        )) {
+            return false;
+        }
 
         $count = $this->db->select(
             'SELECT COUNT(*) as total FROM ' . $this->table_name . ' WHERE por_defecto = TRUE;'
         );
         if ($count && intval($count[0]['total']) === 1) {
-            return;
+            return true;
         }
 
         $candidates = $this->db->select(
@@ -200,13 +218,15 @@ class idioma extends \fs_model
         // the resolved default is unchanged (CI-03).
         $target = $candidates ? (string) $candidates[0]['codidioma'] : $this->lowestActiveCode();
         if ($target === null) {
-            return;
+            return true;
         }
-        $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;');
-        $this->db->exec(
-            'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE WHERE codidioma = '
-            . $this->var2str($target) . ';'
-        );
+
+        return $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;', FALSE)
+            && $this->db->exec(
+                'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE WHERE codidioma = '
+                . $this->var2str($target) . ';',
+                FALSE
+            );
     }
 
     public function exists()
@@ -254,10 +274,12 @@ class idioma extends \fs_model
 
         $this->db->begin_transaction();
 
+        $ok = true;
         if ($this->por_defecto) {
-            $this->db->exec(
+            $ok = $this->db->exec(
                 'UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE codidioma != '
-                . $this->var2str($this->codidioma) . ';'
+                . $this->var2str($this->codidioma) . ';',
+                FALSE
             );
             $this->activo = true;
         }
@@ -276,15 +298,7 @@ class idioma extends \fs_model
                 . $this->var2str($this->por_defecto) . ');';
         }
 
-        if (!$this->db->exec($sql)) {
-            $this->db->rollback();
-            return false;
-        }
-
-        $this->normalize_default();
-        $this->db->commit();
-
-        return true;
+        return $this->finish_transaction($ok && $this->db->exec($sql, FALSE) && $this->apply_default_invariant());
     }
 
     public function delete()
@@ -303,18 +317,11 @@ class idioma extends \fs_model
         $this->db->begin_transaction();
 
         $ok = $this->db->exec(
-            'DELETE FROM ' . $this->table_name . ' WHERE codidioma = ' . $this->var2str($this->codidioma) . ';'
+            'DELETE FROM ' . $this->table_name . ' WHERE codidioma = ' . $this->var2str($this->codidioma) . ';',
+            FALSE
         );
 
-        if (!$ok) {
-            $this->db->rollback();
-            return false;
-        }
-
-        $this->normalize_default();
-        $this->db->commit();
-
-        return true;
+        return $this->finish_transaction($ok && $this->apply_default_invariant());
     }
 
     public function all()

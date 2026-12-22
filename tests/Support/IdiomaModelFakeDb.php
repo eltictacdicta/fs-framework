@@ -35,6 +35,12 @@ final class IdiomaModelFakeDb
 
     public bool $failNextExec = false;
 
+    /** 1-based position of the exec() that fails; 0 disables it. */
+    public int $failExecNumber = 0;
+
+    /** @var array<string, array{codidioma: string, nombre: string, activo: bool, por_defecto: bool}>|null */
+    private ?array $snapshot = null;
+
     /** @var array<string, bool> */
     public array $tables = [];
 
@@ -108,6 +114,7 @@ final class IdiomaModelFakeDb
     public function begin_transaction()
     {
         $this->transactions++;
+        $this->snapshot = $this->idiomas;
 
         return true;
     }
@@ -115,6 +122,7 @@ final class IdiomaModelFakeDb
     public function commit()
     {
         $this->committed = true;
+        $this->snapshot = null;
 
         return true;
     }
@@ -122,6 +130,10 @@ final class IdiomaModelFakeDb
     public function rollback()
     {
         $this->rolledback = true;
+        if ($this->snapshot !== null) {
+            $this->idiomas = $this->snapshot;
+            $this->snapshot = null;
+        }
 
         return true;
     }
@@ -216,7 +228,13 @@ final class IdiomaModelFakeDb
         $sql = trim((string) $sql);
         $this->executed[] = $sql;
 
-        if ($this->failNextExec) {
+        // Like fs_db2: unless FALSE is passed, exec() opens its own transaction,
+        // which commits whatever the caller had pending.
+        if ($transaction !== false) {
+            $this->snapshot = null;
+        }
+
+        if ($this->failNextExec || count($this->executed) === $this->failExecNumber) {
             $this->failNextExec = false;
 
             return false;
