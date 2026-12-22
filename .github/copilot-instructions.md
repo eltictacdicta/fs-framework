@@ -32,6 +32,7 @@
 - Administrator-only pages declare the class-level `#[AdminOnly]` attribute (`FSFramework\Attribute\AdminOnly`); the obsolete 4th `$admin` constructor flag is NOT a declaration source. Admin-only pages are never role-grantable and are filtered from listings, refused by `fs_rol_access::save()` and skipped by the non-admin menu.
 - Add or update PHPUnit coverage for business logic changes, especially in `src/` and reusable model/service code.
 - Keep plugin-specific tests inside `plugins/<PluginName>/tests/`; the root PHPUnit configuration auto-discovers them when the plugin is present.
+- When reviewing a diff, apply the "Code Review Checklist" in `AGENTS.md` (nested transactions with `fs_db2::exec()`, zero values lost to `empty()`, JavaScript escaping in Twig).
 - Keep changes minimal, consistent with FSFramework conventions, and compatible with the existing plugin architecture.
 
 ## Plugin And Core Dependencies (vendor/ IS committed)

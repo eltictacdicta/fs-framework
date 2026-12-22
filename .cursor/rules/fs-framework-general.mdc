@@ -30,6 +30,7 @@ alwaysApply: true
 - Mantener la base de seguridad compartida: SQL seguro, salida escapada, CSRF en flujos mutables y manejo seguro de contraseñas y archivos.
 - Las páginas solo-administrador se declaran con el atributo de clase `#[AdminOnly]` (`FSFramework\Attribute\AdminOnly`); el 4º parámetro `$admin` del constructor es OBSOLETO y NO declara nada. No son asignables a roles: se filtran de los listados, `fs_rol_access::save()` las rechaza y el menú de un no-administrador las omite.
 - Añadir o actualizar tests para lógica nueva o modificada, sobre todo en `src/` y en código reutilizable de plugins.
+- Al revisar un diff, aplicar la «Code Review Checklist» de `AGENTS.md` (transacciones anidadas con `fs_db2::exec()`, ceros perdidos por `empty()`, escape de JavaScript en Twig).
 - Mantener compatibilidad con la arquitectura y dependencias del sistema de plugins.
 
 ## Donde vive el detalle

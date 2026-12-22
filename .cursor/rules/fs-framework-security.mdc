@@ -15,15 +15,13 @@ alwaysApply: true
 
 ## 🔴 CRÍTICO — SQL Injection
 
-**SIEMPRE usar sentencias preparadas (PDO)**. Nunca concatenar variables en SQL.
+**SIEMPRE usar parámetros enlazados (`?`) o `var2str()`**. Nunca concatenar variables en SQL.
 
 ```php
-// ✅ CORRECTO — Sentencia preparada
-$stmt = $this->db->prepare('SELECT * FROM fs_users WHERE nick = :nick');
-$stmt->bindParam(':nick', $nick, PDO::PARAM_STR);
-$stmt->execute();
+// ✅ CORRECTO — Parámetros enlazados (fs_db2 no expone prepare() ni PDO)
+$results = $this->db->select('SELECT * FROM fs_users WHERE nick = ?', [$nick]);
 
-// ✅ CORRECTO — QueryBuilder del framework
+// ✅ CORRECTO — Escape legacy
 $results = $this->db->select(
     "SELECT * FROM fs_users WHERE nick = " . $this->db->var2str($nick)
 );
@@ -32,7 +30,7 @@ $results = $this->db->select(
 $results = $this->db->select("SELECT * FROM fs_users WHERE nick = '$nick'");
 ```
 
-Usar `$this->db->var2str()` del framework para escapar valores cuando se use el query builder legacy.
+Usar `$this->db->var2str()` del framework para escapar valores cuando se use el query builder legacy. Solo protege valores: los nombres de columna o tabla y `ASC`/`DESC` que vengan de la petición necesitan una lista blanca.
 
 ## 🔴 CRÍTICO — XSS (Cross-Site Scripting)
 

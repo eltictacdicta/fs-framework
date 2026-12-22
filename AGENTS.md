@@ -1787,6 +1787,46 @@ Before publishing a plugin, verify:
 - [ ] XML schema defined for each new database table in `model/table/`
 - [ ] Works on PHP 8.2 and 8.3
 
+## Code Review Checklist
+
+Applies to every review of a diff, by a person or an agent. Report only defects
+that are reachable from the changed code, and do not repeat what PHPStan already
+reports. Plugins are separate gitignored repositories: review each one from its
+own root, because a diff of the core never shows them.
+
+**Database**
+
+- **Transactions do not nest.** `fs_db2::exec()` opens and commits its own
+  transaction by default, so calling it after `begin_transaction()` commits the
+  first statement and a later `rollback()` undoes nothing. Pass `FALSE` as the
+  second argument, or, when the block calls model `save()`/`delete()`, use
+  `set_auto_transactions(FALSE)` and restore the previous value in `finally`.
+- The reverse also fails: MySQL connects with autocommit off, so
+  `exec($sql, FALSE)` outside a transaction that someone commits is lost.
+- Every exit from a transaction (early `return`, exception) commits or rolls back.
+- `var2str()` protects values only. Column names, table names and `ASC`/`DESC`
+  that come from the request need an allowlist.
+- `select()` returns `false` on failure: check it before iterating or indexing.
+
+**PHP semantics**
+
+- `empty()` and truthiness treat `0`, `'0'` and `0.0` as missing. Check that a zero
+  price, discount, stock or quantity is not discarded by mistake.
+- `==` between values of different types. Require `===` for codes, tokens and
+  permissions; `'1e3' == '1000'` is true.
+- A caught `Throwable`/`Exception` that is neither logged nor reported, or that
+  ends up returning success.
+- cURL and HTTP calls without a timeout.
+
+**Twig**
+
+- `|raw` needs a trusted or sanitized source. Never on user data.
+- Values inside JavaScript, including `onclick`/`onsubmit`, need `|e('js')`: the
+  browser decodes HTML escaping before running the script, so plain `{{ }}` is
+  not enough there.
+- Internal POST forms include `{{ csrf_field() }}`. Forms posting to an external
+  site must not include it, since that would leak the token.
+
 ## Documentation References
 
 - [Translation System](docs/TRANSLATION.md) - Complete i18n documentation (YAML, JSON, pluralization, fallback)
