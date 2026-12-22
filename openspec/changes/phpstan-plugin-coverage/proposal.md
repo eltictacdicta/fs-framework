@@ -1,5 +1,9 @@
 # Proposal: PHPStan coverage for plugin code
 
+> **Superseded in part (2026-12-22):** the core no longer lists which plugins are
+> analysed. Each plugin declares its own `phpstan.php` and is skipped when a
+> sibling it needs is not installed. See "Static Analysis" in `AGENTS.md`.
+
 ## Intent
 
 Give the plugin surface a static-analysis gate. `phpstan.neon` analyses only

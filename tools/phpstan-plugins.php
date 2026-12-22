@@ -9,21 +9,23 @@
 declare(strict_types=1);
 
 /**
- * Runs the plugin PHPStan profile against the plugins that are actually
- * installed.
+ * Runs PHPStan for the installed plugins that opt in.
  *
- * Plugins live in their own repositories and are gitignored by the core, so a
- * checkout can legitimately lack any of them. PHPStan aborts the whole run when
- * a `scanDirectories` entry does not exist ("Scanned directory ... does not
- * exist"), which would make the gate unusable on a partial install.
+ * The core names no plugin: each one declares its own analysis in
+ * `plugins/<Name>/phpstan.php`, which returns
  *
- * This wrapper resolves the analysed paths and the scanned directories from
- * what is present on disk, writes a temporary profile that includes
- * `phpstan-plugins.neon`, and runs PHPStan with it.
+ *   return [
+ *       'paths' => ['Init.php', 'model'],   // relative to the plugin
+ *       'siblings' => ['business_data'],    // plugins whose symbols it needs
+ *   ];
+ *
+ * Plugins are separate, optional repositories. When a sibling is not installed
+ * its symbols cannot be resolved, so that plugin is skipped with a notice
+ * instead of reporting errors that are not in its code.
  *
  * Usage:
  *   ddev exec composer phpstan:plugins
- *   ddev exec php tools/phpstan-plugins.php --error-format=json
+ *   ddev exec php tools/phpstan-plugins.php --no-progress
  */
 
 $root = dirname(__DIR__);
@@ -35,88 +37,67 @@ if (!is_file($phpstan)) {
     exit(1);
 }
 
-/**
- * Directories analysed for findings. Each entry must exist to be analysed.
- */
-$analysed = [
-    'plugins/clientes_core/ClienteForm.php',
-    'plugins/clientes_core/Init.php',
-    'plugins/clientes_core/model',
-    'plugins/tpvmod/lib',
-    'plugins/tpvmod/Init.php',
-    'plugins/export_import_opciones/Adaptadores',
-    'plugins/export_import_opciones/Services',
-    'plugins/export_import_opciones/controller',
-    'plugins/export_import_opciones/model',
-    'plugins/export_import_opciones/Init.php',
-];
-
-/**
- * Directories indexed for symbol resolution only. Sibling plugins are optional
- * by design; the ones missing on this checkout are simply skipped.
- */
-$scanned = [
-    'base',
-    'src',
-    'plugins/catalogo_core',
-    'plugins/business_data',
-    'plugins/clientes_core',
-    'plugins/clientes_facturacion',
-    'plugins/factura_pdf1',
-];
-
-$present = static function (array $candidates) use ($root): array {
-    $resolved = [];
-    foreach ($candidates as $candidate) {
-        $absolute = $root . '/' . $candidate;
-        if (file_exists($absolute)) {
-            $resolved[] = $absolute;
-        }
-    }
-
-    return $resolved;
-};
-
-$paths = $present($analysed);
-$scanDirectories = $present($scanned);
-
-if ($paths === []) {
-    fwrite(STDERR, "No plugin paths to analyse: none of the configured plugins is installed.\n");
-    exit(1);
-}
-
-$profile = $root . '/phpstan-plugins.neon';
-
-$temporary = sys_get_temp_dir() . '/phpstan-plugins-' . bin2hex(random_bytes(8)) . '.neon';
-if (file_put_contents($temporary, '') === false) {
-    fwrite(STDERR, "Could not create a temporary profile.\n");
-    exit(1);
-}
-
 $yamlList = static function (array $items): string {
     return implode("\n", array_map(static fn (string $item): string => '        - ' . $item, $items));
 };
 
-$contents = "includes:\n"
-    . '    - ' . $profile . "\n"
-    . "parameters:\n"
-    . "    scanDirectories:\n" . $yamlList($scanDirectories) . "\n"
-    . "    paths:\n" . $yamlList($paths) . "\n";
+$extra = implode('', array_map(static fn (string $argument): string => ' ' . escapeshellarg($argument), array_slice($argv, 1)));
+$failed = false;
+$found = false;
 
-file_put_contents($temporary, $contents);
+foreach (glob($root . '/plugins/*/phpstan.php') ?: [] as $declaration) {
+    $plugin = dirname($declaration);
+    $name = basename($plugin);
+    if (str_ends_with($name, '_back')) {
+        continue;
+    }
+    $found = true;
 
-$extra = array_slice($argv, 1);
-$command = escapeshellarg(PHP_BINARY)
-    . ' ' . escapeshellarg($phpstan)
-    . ' analyse'
-    . ' -c ' . escapeshellarg($temporary)
-    . ' --memory-limit=1G';
+    // Inside a function so its variables cannot overwrite the ones used here.
+    $config = (static fn () => require $declaration)();
+    if (!is_array($config) || empty($config['paths'])) {
+        fwrite(STDERR, "[$name] phpstan.php must return an array with 'paths'.\n");
+        $failed = true;
+        continue;
+    }
 
-foreach ($extra as $argument) {
-    $command .= ' ' . escapeshellarg($argument);
+    $scanDirectories = [$root . '/base', $root . '/src', $plugin];
+    $missing = [];
+    foreach ($config['siblings'] ?? [] as $sibling) {
+        if (is_dir($root . '/plugins/' . $sibling)) {
+            $scanDirectories[] = $root . '/plugins/' . $sibling;
+        } else {
+            $missing[] = $sibling;
+        }
+    }
+    if ($missing !== []) {
+        fwrite(STDERR, "[$name] SKIPPED, not installed: " . implode(', ', $missing) . "\n");
+        continue;
+    }
+
+    $temporary = sys_get_temp_dir() . '/phpstan-plugins-' . bin2hex(random_bytes(8)) . '.neon';
+    $contents = "includes:\n"
+        . '    - ' . $root . "/phpstan-plugins.neon\n"
+        . "parameters:\n"
+        . "    scanDirectories:\n" . $yamlList($scanDirectories) . "\n"
+        . "    paths:\n" . $yamlList(array_map(static fn (string $path): string => $plugin . '/' . $path, $config['paths'])) . "\n";
+    if (file_put_contents($temporary, $contents) === false) {
+        fwrite(STDERR, "Could not create a temporary profile.\n");
+        exit(1);
+    }
+
+    fwrite(STDERR, "[$name]\n");
+    passthru(
+        escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($phpstan) . ' analyse -c ' . escapeshellarg($temporary)
+        . ' --memory-limit=1G' . $extra,
+        $exitCode
+    );
+    unlink($temporary);
+    $failed = $failed || $exitCode !== 0;
 }
 
-passthru($command, $exitCode);
-unlink($temporary);
+if (!$found) {
+    fwrite(STDERR, "No installed plugin declares a phpstan.php.\n");
+}
 
-exit($exitCode);
+exit($failed ? 1 : 0);

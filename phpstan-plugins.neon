@@ -4,10 +4,9 @@
 # perfil extiende la cobertura a los plugins instalados sin obligarlos a tener su
 # propio toolchain: el binario y el bootstrap son del core.
 #
-# No lo invoques directo: `paths` y `scanDirectories` los resuelve
-# `tools/phpstan-plugins.php` contra lo que esté instalado, porque los plugins
-# son repositorios separados y opcionales. PHPStan aborta si un
-# `scanDirectories` no existe, así que un install parcial rompería el gate.
+# No lo invoques directo: `paths` y `scanDirectories` los declara cada plugin en
+# su propio `phpstan.php` y los resuelve `tools/phpstan-plugins.php`. Aquí no se
+# nombra ningún plugin.
 #
 # Uso:
 #   ddev exec composer phpstan:plugins

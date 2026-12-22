@@ -88,26 +88,27 @@ Two profiles, two scopes:
 # Core scope: src/ and the root tests/
 ddev exec composer phpstan
 
-# Plugin scope: the plugins listed in phpstan-plugins.neon
+# Plugin scope: every installed plugin that ships its own phpstan.php
 ddev exec composer phpstan:plugins
 ```
 
 - The toolchain lives in `dev-tools/` and installs into `vendor/dev-tools/`
   (gitignored). Run `ddev exec composer install --working-dir=dev-tools` once.
-- `phpstan-plugins.neon` is core-owned so plugins do not need their own
-  toolchain. **Do not invoke it directly**: `tools/phpstan-plugins.php` resolves
-  the analysed paths and the scanned directories against what is actually
-  installed, because plugins are separate optional repositories and PHPStan
-  aborts when a `scanDirectories` entry does not exist.
+- **The core names no plugin.** Each plugin opts in with a `phpstan.php` at its
+  root, returning `paths` (relative to the plugin) and `siblings` (plugins whose
+  symbols it needs). If a sibling is not installed, that plugin is skipped with a
+  notice instead of reporting errors that are not in its code.
+- `phpstan-plugins.neon` holds only the shared level and rules, so plugins do not
+  need their own toolchain. **Do not invoke it directly**: run it through
+  `tools/phpstan-plugins.php`.
 - **No baselines.** A finding is closed by correcting the contract or the code.
   `ignoreErrors` is reserved for patterns that are not statically resolvable by
   design, and must carry a written reason. Prefer
   `universalObjectCratesClasses` for classes that publish dynamic properties on
   purpose (`fs_controller`, `fs_extended_model`): it models the real design
   instead of hiding every `property.notFound` in a file.
-- Adding a plugin to the gate is a deliberate change: append its paths (and any
-  sibling it needs) to the candidate lists in `tools/phpstan-plugins.php`, then
-  fix the debt it surfaces.
+- Adding a plugin to the gate is a deliberate change made in that plugin's
+  repository: add its `phpstan.php`, then fix the debt it surfaces.
 - `phpstan:dead-code` and `phpstan:dead-code-context` are **dev-only tools, not
   gates**. `dead-code` reports against `shipmonk/dead-code-detector`, which cannot
   see plugin consumers: most of its findings are public API used from plugins or
