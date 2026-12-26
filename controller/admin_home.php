@@ -76,6 +76,13 @@ class admin_home extends fs_controller
     public $base_url_source = null;
 
     /**
+     * Carpeta y URL de imágenes guardadas en BD (vacías = valores por defecto) y las vigentes.
+     *
+     * @var array<string, string>
+     */
+    public $images = [];
+
+    /**
      * Herramientas para trabajar con divisas
      * @var \fs_divisa_tools
      */
@@ -452,6 +459,57 @@ class admin_home extends fs_controller
         /// ¿Guardamos las opciones de la pestaña avanzado?
         $this->save_avanzado();
         $this->save_base_url();
+        $this->save_images_location();
+    }
+
+    /**
+     * Guarda (o borra, si llegan vacías) la carpeta y la URL pública de las
+     * imágenes subidas. No mueve las imágenes ya guardadas.
+     */
+    private function save_images_location()
+    {
+        $dir = filter_input(INPUT_POST, 'images_dir');
+        $url = filter_input(INPUT_POST, 'images_url');
+        if (!is_string($dir) || !is_string($url)) {
+            return;
+        }
+
+        $values = [\FSFramework\Core\ImageStorage::VAR_DIR => NULL, \FSFramework\Core\ImageStorage::VAR_URL => NULL];
+        if (trim($dir) !== '') {
+            $values[\FSFramework\Core\ImageStorage::VAR_DIR] = \FSFramework\Core\ImageStorage::normalizeDir($dir);
+            if ($values[\FSFramework\Core\ImageStorage::VAR_DIR] === NULL) {
+                $this->new_error_msg('Carpeta de imágenes no válida: usa una ruta absoluta o relativa al core (solo se admite ../ al principio) y fuera de las carpetas del propio core (view, themes, plugins, tmp...), que se borran al actualizar.');
+                return;
+            }
+        }
+        if (trim($url) !== '') {
+            $values[\FSFramework\Core\ImageStorage::VAR_URL] = \FSFramework\Core\ImageStorage::normalizeUrl($url);
+            if ($values[\FSFramework\Core\ImageStorage::VAR_URL] === NULL) {
+                $this->new_error_msg('URL de imágenes no válida: usa una URL http(s) o una ruta relativa, p. ej. imgs o https://cdn.ejemplo.com/imgs');
+                return;
+            }
+        }
+
+        foreach ($values as $name => $value) {
+            $ok = $value === NULL ? $this->fs_var->simple_delete($name) : $this->fs_var->simple_save($name, $value);
+            if (!$ok && $value !== NULL) {
+                $this->new_error_msg('No se pudo guardar ' . $name . '.');
+                return;
+            }
+        }
+        \FSFramework\Core\ImageStorage::reset();
+
+        $folder = \FSFramework\Core\ImageStorage::dir();
+        if (!is_dir($folder) && !@mkdir($folder, 0755, true)) {
+            $this->new_advice('La carpeta ' . $folder . ' no existe y no se pudo crear: créala con permisos de escritura para el servidor web.');
+        } elseif (!is_writable($folder)) {
+            $this->new_advice('El servidor web no puede escribir en ' . $folder . '.');
+        }
+        if ($values[\FSFramework\Core\ImageStorage::VAR_DIR] !== NULL && $values[\FSFramework\Core\ImageStorage::VAR_URL] === NULL
+            && !\FSFramework\Core\ImageStorage::isInsideCore($values[\FSFramework\Core\ImageStorage::VAR_DIR])) {
+            $this->new_advice('La carpeta está fuera del core: indica también la URL pública desde la que se sirve.');
+        }
+        $this->new_message('Ubicación de imágenes guardada. Las imágenes ya subidas no se mueven.');
     }
 
     /**
@@ -498,6 +556,12 @@ class admin_home extends fs_controller
         $this->base_url_stored = (string) \FSFramework\Core\BaseUrl::readStored($this->db);
         $this->base_url_effective = defined('FS_BASE_URL') ? (string) FS_BASE_URL : '';
         $this->base_url_source = \FSFramework\Core\BaseUrl::source();
+        $this->images = [
+            'dir_stored' => (string) \FSFramework\Core\ImageStorage::stored(\FSFramework\Core\ImageStorage::VAR_DIR),
+            'url_stored' => (string) \FSFramework\Core\ImageStorage::stored(\FSFramework\Core\ImageStorage::VAR_URL),
+            'dir' => realpath(\FSFramework\Core\ImageStorage::dir()) ?: \FSFramework\Core\ImageStorage::dir(),
+            'url' => \FSFramework\Core\ImageStorage::url(),
+        ];
     }
 
     /**
