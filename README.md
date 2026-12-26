@@ -1,8 +1,16 @@
 # FSFramework
 
-Fork modernizado de FacturaScripts 2017 con integración Symfony 7.4, motor Twig 3 y arquitectura **Symfony-first** con compatibilidad legacy controlada.
+[![CI](https://github.com/eltictacdicta/fs-framework/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/eltictacdicta/fs-framework/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/eltictacdicta/fs-framework/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/eltictacdicta/fs-framework/actions/workflows/github-code-scanning/codeql)
+[![Quality Gate](https://sonarcloud.io/api/project_badges/measure?project=eltictacdicta_fs-framework&metric=alert_status)](https://sonarcloud.io/summary/overall?id=eltictacdicta_fs-framework)
+[![Seguridad](https://sonarcloud.io/api/project_badges/measure?project=eltictacdicta_fs-framework&metric=security_rating)](https://sonarcloud.io/summary/overall?id=eltictacdicta_fs-framework)
+[![Fiabilidad](https://sonarcloud.io/api/project_badges/measure?project=eltictacdicta_fs-framework&metric=reliability_rating)](https://sonarcloud.io/summary/overall?id=eltictacdicta_fs-framework)
+[![Mantenibilidad](https://sonarcloud.io/api/project_badges/measure?project=eltictacdicta_fs-framework&metric=sqale_rating)](https://sonarcloud.io/summary/overall?id=eltictacdicta_fs-framework)
+[![Versión](https://img.shields.io/github/v/release/eltictacdicta/fs-framework?label=versi%C3%B3n)](https://github.com/eltictacdicta/fs-framework/releases/latest)
+![PHP](https://img.shields.io/badge/PHP-%E2%89%A5%208.2-777bb4)
+[![Licencia](https://img.shields.io/github/license/eltictacdicta/fs-framework?label=licencia)](COPYING)
 
-**Versión actual:** ver [`VERSION`](VERSION)
+Fork modernizado de FacturaScripts 2017 con integración Symfony 7.4, motor Twig 3 y arquitectura **Symfony-first** con compatibilidad legacy controlada.
 
 Software libre bajo licencia GNU/LGPL.
 
@@ -95,7 +103,7 @@ Prioridad de resolución de plantillas Twig: **tema activo → plugins (orden in
 
 ### Ecosistema de plugins core
 
-Los dominios de negocio se distribuyen en plugins modulares con dependencias declaradas en `fsframework.ini`. Cada plugin core vive en un **repositorio git separado** bajo [eltictacdicta](https://github.com/eltictacdicta) (mismo patrón que `api_base`):
+Los dominios de negocio se distribuyen en plugins modulares con dependencias declaradas en `fsframework.ini`. Cada plugin vive en un **repositorio git separado** bajo [eltictacdicta](https://github.com/eltictacdicta):
 
 | Plugin | Repositorio |
 |--------|-------------|
@@ -135,14 +143,14 @@ Además, según necesidad:
 - `presupuestos_y_pedidos` — presupuestos y pedidos de venta (documentos comerciales)
 - `facturacion_base` — integración contable y de proveedores (opcional)
 - `factura_pdf1` — impresión PDF de documentos de cliente (mpdf + Twig)
-- `tpvmod` — TPV (Terminal Punto de Venta); requiere `clientes_facturacion`
+- `tpvmod` — TPV (Terminal Punto de Venta); requiere `clientes_facturacion`, `clientes_core` y `catalogo_core`
 - `system_updater` — actualizaciones, backups y tienda de plugins
 
 Plugins de compatibilidad:
 
 | Plugin | Función |
 |--------|---------|
-| `legacy_support` | Traducción RainTPL → Twig, hashes de contraseña legacy (SHA1/MD5) con migración automática al login, registro de uso legacy |
+| `legacy_support` | Traducción RainTPL → Twig y registro de uso legacy |
 | `facturascripts_support` | Capa de compatibilidad para plugins FacturaScripts 2025 (en desarrollo) |
 
 Orden de activación recomendado:
@@ -154,7 +162,7 @@ Orden de activación recomendado:
 
 ### API REST declarativa
 
-El core expone contratos en `src/Api/` (atributos `#[ApiResource]`, `#[ApiField]`, excepciones) y un bootstrap mínimo en [`api.php`](api.php). El **runtime** (router, middleware, transformadores) vive en el plugin **`api_base`** (repositorio separado).
+El core expone contratos en `src/Api/` (atributos `#[ApiResource]`, `#[ApiField]`, excepciones) y un bootstrap mínimo en [`api.php`](api.php). El **runtime** (router, middleware, transformadores) vive en el plugin **`api_base`** (repositorio privado).
 
 ```
 /api.php/v1/{plugin}/{resource}
@@ -185,10 +193,12 @@ class cliente extends fs_model {
 
 ### Seguridad reforzada
 
-Hardening del milestone v0.12.0 documentado en [`SECURITY.md`](SECURITY.md):
+Modelo de amenazas y controles en [`SECURITY.md`](SECURITY.md):
 
-- **CSRF** estricto en mutaciones (`CsrfManager`, validación automática en `pre_private_core()`)
-- **Contraseñas** con `PasswordHasherService` (argon2id/bcrypt); soporte legacy solo vía plugin `legacy_support`
+- **CSRF** obligatorio en todo POST (`CsrfManager`, validación automática en `pre_private_core()`). En GET no se valida: una acción que cambie datos debe exigir POST
+- **SQL** con parámetros enlazados (`?`) en los modelos del core
+- **Contraseñas** con `PasswordHasherService` (argon2id/bcrypt); los hashes legacy (SHA1/MD5) se migran solos al iniciar sesión
+- **Páginas de administración** declaradas con `#[AdminOnly]`
 - **Sesiones** con `SessionManager` y regeneración de ID tras login
 - **Cabeceras HTTP** (`SecurityHeaders.php`) incluyendo CSP configurable
 - **Open redirect** bloqueado con `SafeRedirect`
@@ -344,7 +354,7 @@ Probar siempre en entorno de desarrollo antes de producción.
 │   └── facturascripts_support/
 ├── view/                    # Assets estáticos compartidos (css, js, fonts)
 ├── translations/            # Traducciones del core (YAML)
-├── tests/                   # PHPUnit 11 (Base, Core, Security, Traits, Cache, Api)
+├── tests/                   # PHPUnit 11 (Base, Core, Security, Controller, Integration…)
 ├── scripts/                 # Utilidades CLI (remediación passwords, dev-tools)
 ├── docs/                    # Documentación
 ├── api.php                  # Entrada API REST
@@ -373,7 +383,15 @@ Probar siempre en entorno de desarrollo antes de producción.
 4. Acceder a `install.php` o `index.php` en el navegador
 5. Activar plugins según el dominio necesario (ver sección de ecosistema)
 
-## Pruebas unitarias
+## Calidad y pruebas
+
+| Comprobación | Qué verifica | Cuándo |
+|---|---|---|
+| PHP lint | Sintaxis en PHP 8.2 y 8.3, y que `vendor/` coincide con `composer.lock` | Cada push y PR |
+| PHPUnit | Tests del core en PHP 8.2 y 8.3 | Cada push y PR |
+| PHPStan | Análisis estático de `src/` y `tests/`, sin baseline | Cada push y PR |
+| CodeQL | Análisis de seguridad de GitHub | Cada push |
+| SonarCloud | Seguridad, fiabilidad y mantenibilidad | Cada push |
 
 **PHPUnit 11** con suites organizadas por área:
 
@@ -388,11 +406,14 @@ ddev exec php vendor/bin/phpunit -c plugins/catalogo_core/phpunit.xml # suite ai
 
 Los tests de plugins viven en `plugins/<PluginName>/tests/` y se descubren automáticamente desde el `phpunit.xml` raíz.
 
-Cobertura actual: **500+ tests** en core, seguridad, caché, traducciones y plugins versionados.
+El core tiene más de **1.600 tests**; cada plugin aporta los suyos. En CI se omiten los que necesitan base de datos, que se ejecutan en local con DDEV.
 
 ## Documentación adicional
 
 - [Sistema de traducciones](docs/TRANSLATION.md)
+- [Recursos CSS y JS de los plugins](docs/PLUGIN_HEAD_ASSETS.md)
+- [Recuperar el acceso de administrador](docs/ADMIN_RECOVERY.md)
+- [Cómo contribuir](CONTRIBUTING.md)
 - [Roadmap migración legacy](docs/reviews/legacy-migration-roadmap.md)
 - [Mejoras propuestas](docs/MEJORAS_PROPUESTAS.md)
 - [Seguridad](SECURITY.md)
@@ -400,7 +421,7 @@ Cobertura actual: **500+ tests** en core, seguridad, caché, traducciones y plug
 
 ## Contribuciones
 
-Se anima a quien quiera contribuir al proyecto a realizar pull requests.
+Se anima a quien quiera contribuir al proyecto a realizar pull requests. Antes, lee [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Contacto
 

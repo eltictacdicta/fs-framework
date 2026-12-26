@@ -1,14 +1,14 @@
 # FSFramework Security
 
-**Last updated:** 2026-05-23 (milestone v0.12.0)  
+**Last updated:** 2026-12-26 (v0.40.13)  
 **Scope:** Core framework + versioned core plugins (`business_data`, `catalogo_core`, `clientes_core`, `api_base`, `legacy_support`)
 
 ## Threat Model
 
 | Threat | Surface | Mitigation |
 |--------|---------|------------|
-| CSRF on admin mutations | Legacy controllers, Twig forms | `CsrfManager` + `validateCsrf()` in `pre_private_core()` blocks invalid POST; `requireCsrf()` / `requireMutationCsrf()` for soft-mode guards |
-| SQL injection | `fs_model`, plugins | Prepared/`var2str()` patterns; static analysis in `tests/Security/SqlInjectionPreventionTest.php` |
+| CSRF on admin mutations | Legacy controllers, Twig forms | `CsrfManager` + `validateCsrf()` in `pre_private_core()` blocks every POST without a valid token. GET is never validated, so actions that change data must require POST |
+| SQL injection | `fs_model`, plugins | Bound parameters (`?` + `bind_value()`) in the core models, checked by `tests/Base/ModelsBindEveryValueTest.php`; `var2str()` escaping remains in legacy code |
 | XSS | Twig templates | Default auto-escape; `\|raw` only for trusted framework output |
 | Session fixation | Login flow | `SessionManager::regenerateId()` after authentication |
 | Weak passwords | Legacy installs | `PasswordHasherService` (argon2id/bcrypt); legacy SHA1/MD5 verified in core for automatic migration on login (`legacy_support` optional) |
@@ -23,7 +23,8 @@
 - Tokens via Symfony CSRF (`src/Security/CsrfManager.php`)
 - Forms: `{{ csrf_field() }}` in Twig
 - Controllers: `pre_private_core()` validates POST; invalid tokens skip `private_core()` in strict mode
-- Soft migration: `FS_CSRF_SOFT=true` logs warnings; mutations must still call `requireCsrf()` or `requireMutationCsrf()`
+- `FS_CSRF_SOFT` no longer disables validation; it only logs a warning
+- `requireCsrf()` and `isCsrfValid()` return true on GET: check `isMethod('POST')` before changing data
 
 ### Content Security Policy
 
