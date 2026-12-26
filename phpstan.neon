@@ -20,6 +20,7 @@ parameters:
         - base/fs_operator_guard.php
         - updater.php
         - base/fs_maintenance_mode.php
+        - base/fs_plugin_downloader.php
         - base/fs_plugin_manager.php
         - base/install_security.php
         - controller/admin_agentes.php

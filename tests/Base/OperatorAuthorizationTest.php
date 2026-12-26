@@ -66,6 +66,9 @@ final class OperatorAuthorizationTest extends TestCase
             'x-forwarded-for' => ['HTTP_X_FORWARDED_FOR'],
             'x-real-ip' => ['HTTP_X_REAL_IP'],
             'forwarded' => ['HTTP_FORWARDED'],
+            'x-forwarded-host' => ['HTTP_X_FORWARDED_HOST'],
+            'x-forwarded-proto' => ['HTTP_X_FORWARDED_PROTO'],
+            'via' => ['HTTP_VIA'],
             'cf-connecting-ip' => ['HTTP_CF_CONNECTING_IP'],
             'true-client-ip' => ['HTTP_TRUE_CLIENT_IP'],
         ];

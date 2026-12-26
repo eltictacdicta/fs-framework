@@ -61,6 +61,31 @@ final class ExtractZipSafeTest extends TestCase
     }
 
     #[Test]
+    public function neverWritesThroughASymlinkOfTheDestination(): void
+    {
+        mkdir($this->dir . '/external');
+        file_put_contents($this->dir . '/external/f.txt', 'original');
+        mkdir($this->dir . '/out/plugin');
+        symlink($this->dir . '/external', $this->dir . '/out/plugin/folder');
+        symlink($this->dir . '/external/f.txt', $this->dir . '/out/plugin/f.txt');
+
+        $this->assertFalse($this->extract(['plugin/folder/evil.php' => 'x']));
+        $this->assertFalse($this->extract(['plugin/f.txt' => 'overwritten']));
+
+        $this->assertFileDoesNotExist($this->dir . '/external/evil.php');
+        $this->assertStringEqualsFile($this->dir . '/external/f.txt', 'original');
+    }
+
+    #[Test]
+    public function theDestinationItselfMayBeASymlink(): void
+    {
+        symlink($this->dir . '/out', $this->dir . '/shared');
+
+        $this->assertTrue($this->extract(['plugin/a.php' => 'ok'], null, 'shared'));
+        $this->assertFileExists($this->dir . '/out/plugin/a.php');
+    }
+
+    #[Test]
     public function extractsRegularFilesWithDotsInTheName(): void
     {
         $this->assertTrue($this->extract(['plugin/v1..2/a.php' => 'ok']));
@@ -70,11 +95,11 @@ final class ExtractZipSafeTest extends TestCase
     /**
      * @param array<string, string> $entries
      */
-    private function extract(array $entries, ?string $symlink = null): bool
+    private function extract(array $entries, ?string $symlink = null, string $destination = 'out'): bool
     {
         $path = $this->dir . '/t.zip';
         $zip = new \ZipArchive();
-        $zip->open($path, \ZipArchive::CREATE);
+        $zip->open($path, \ZipArchive::CREATE | \ZipArchive::OVERWRITE);
         foreach ($entries as $name => $content) {
             $zip->addFromString($name, $content);
         }
@@ -83,6 +108,6 @@ final class ExtractZipSafeTest extends TestCase
         }
         $zip->close();
 
-        return \fs_file_manager::extract_zip_safe($path, $this->dir . '/out');
+        return \fs_file_manager::extract_zip_safe($path, $this->dir . '/' . $destination);
     }
 }

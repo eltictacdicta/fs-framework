@@ -88,7 +88,7 @@ class fs_file_manager
     }
 
     /**
-     * Recursive delete directory.
+     * Recursive delete directory. A symlink is removed, never followed.
      *
      * @param string $folder
      *
@@ -101,21 +101,30 @@ class fs_file_manager
             return false;
         }
 
-        if (!file_exists($folder)) {
+        if (!file_exists($folder) && !is_link($folder)) {
             return true;
         }
 
-        $files = is_dir($folder) ? static::scan_folder($folder) : [];
-        foreach ($files as $file) {
-            $path = static::normalize_path($folder . DIRECTORY_SEPARATOR . $file);
-            if (!static::is_path_within_base($path, $folder)) {
-                continue;
-            }
+        return self::remove_entry($folder);
+    }
 
-            is_dir($path) ? static::del_tree($path) : static::safe_unlink($path, $folder);
+    /**
+     * Paths are used exactly as scandir() returns them: normalizing here would
+     * turn a file literally named "..\\x" into a path outside the folder.
+     */
+    private static function remove_entry(string $path): bool
+    {
+        // is_link() first: is_dir() follows the link and would empty its target.
+        if (is_link($path) || !is_dir($path)) {
+            return unlink($path);
         }
 
-        return is_dir($folder) ? rmdir($folder) : unlink($folder);
+        $emptied = true;
+        foreach (static::scan_folder($path) as $file) {
+            $emptied = self::remove_entry($path . DIRECTORY_SEPARATOR . $file) && $emptied;
+        }
+
+        return $emptied && rmdir($path);
     }
 
     /**
@@ -293,7 +302,7 @@ class fs_file_manager
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $filename = $zip->getNameIndex($i);
 
-            if (!self::is_zip_entry_safe($zip, $i, $filename)) {
+            if (!self::is_zip_entry_safe($zip, $i, $filename) || self::crosses_symlink($destination, $filename)) {
                 if (class_exists('fs_core_log')) {
                     $log = new fs_core_log();
                     $log->new_error("ALERTA DE SEGURIDAD: Archivo malicioso detectado en ZIP: " . $filename);
@@ -325,6 +334,23 @@ class fs_file_manager
     }
 
     /**
+     * Whether extracting the entry would write through a symlink already present
+     * below $destination. The destination itself may be a link (shared folders).
+     */
+    private static function crosses_symlink(string $destination, string $filename): bool
+    {
+        $path = rtrim($destination, '/\\');
+        foreach (explode('/', str_replace('\\', '/', $filename)) as $segment) {
+            $path .= '/' . $segment;
+            if ($segment !== '' && is_link($path)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Secure recursive delete using Symfony Filesystem.
      * Provides atomic operations and better error handling.
      *
@@ -338,7 +364,7 @@ class fs_file_manager
             return false;
         }
 
-        if (!file_exists($folder)) {
+        if (!file_exists($folder) && !is_link($folder)) {
             return true;
         }
 

@@ -209,7 +209,7 @@ class fs_plugin_downloader
     {
         $scheme = parse_url($url, PHP_URL_SCHEME);
         if (!is_string($scheme) || strtolower($scheme) !== 'https') {
-            throw new \InvalidArgumentException('Only HTTPS plugin download URLs are allowed.');
+            throw new \InvalidArgumentException('Only HTTPS URLs are allowed.');
         }
     }
 
@@ -238,6 +238,8 @@ class fs_plugin_downloader
         }
 
         try {
+            self::assertAllowedDownloadUrl($url);
+
             $response = $client->request('GET', $url, [
                 'headers' => $headers,
                 'timeout' => $timeout,

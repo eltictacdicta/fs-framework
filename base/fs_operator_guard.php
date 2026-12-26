@@ -33,7 +33,9 @@ declare(strict_types=1);
  *  - Si el script pasa un token configurado, hace falta ese token (header
  *    `X-Cron-Token` / `X-Operator-Token` o parámetro `token`).
  *  - Sin token configurado se acepta sólo un llamador realmente local: loopback
- *    y sin cabeceras de forwarding. Un proxy siempre agrega alguna.
+ *    y sin cabeceras de forwarding. Un proxy en la misma máquina que no añada
+ *    ninguna (nginx sin `proxy_set_header`) no se distingue de un llamador
+ *    local: ahí hay que configurar el token o bloquear el script en el proxy.
  *
  * La función es pura (recibe `$_SERVER` y `$_REQUEST`) para poder testearla sin
  * ejecutar el script que la usa.
@@ -77,6 +79,9 @@ function fs_operator_authorize(string $sapi, array $server, array $params, ?stri
         'HTTP_X_FORWARDED_FOR',
         'HTTP_X_REAL_IP',
         'HTTP_FORWARDED',
+        'HTTP_X_FORWARDED_HOST',
+        'HTTP_X_FORWARDED_PROTO',
+        'HTTP_VIA',
         'HTTP_CF_CONNECTING_IP',
         'HTTP_TRUE_CLIENT_IP',
     ] as $header) {

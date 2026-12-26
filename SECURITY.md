@@ -38,6 +38,11 @@
 - Renders only when `FS_DEBUG=true` **and** client IP is local (`fs_is_local_ip()`)
 - Override: `FS_DEBUGBAR_ALLOW_REMOTE=true` (not recommended in production)
 
+### Operator scripts (`cron.php`)
+
+- CLI is always allowed. Over HTTP, `FS_CRON_TOKEN` in `config.php` makes the `X-Cron-Token` header mandatory
+- Without a token only a loopback caller with no forwarding header is accepted. A reverse proxy on the same host that adds none (nginx without `proxy_set_header`) looks exactly like a local caller: set the token, or block the script as `nginx-sample.conf` does
+
 ### API (`plugins/api_base`)
 
 - Entry: `api.php` → `api.runtime` service
