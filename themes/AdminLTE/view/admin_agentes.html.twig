@@ -198,7 +198,7 @@
 {# Modal Nuevo Agente — Alpine (CSP build): opened via the agentes-add-open
    event from the toolbar button; closed by fs:modal-close (server-sent). #}
 <div x-data="agenteAddModal" x-cloak>
-    <div class="htmx-alpine-backdrop" x-show="open" @click="close()"></div>
+    <div class="htmx-alpine-backdrop" x-show="open"></div>
     <div class="htmx-alpine-modal" id="modal_nuevo_agente" x-show="open" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">

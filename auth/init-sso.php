@@ -89,7 +89,7 @@ define('FS_SSO_ENTRY', true);
 // a otro devolviendo false).
 foreach ($GLOBALS['plugins'] as $plugin) {
     $entry = FS_FOLDER . '/plugins/' . $plugin . '/sso/init-sso.php';
-    if (is_file($entry) && (require $entry) !== false) {
+    if (is_file($entry) && (require $entry) !== false) { // NOSONAR: the returned value is needed; require_once returns true from the second call on
         exit;
     }
 }

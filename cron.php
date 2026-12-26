@@ -141,7 +141,7 @@ if ($db->connect()) {
             if (file_exists('plugins/' . $plugin . '/cron.php')) {
                 echo "\n***********************\nEjecutamos el cron.php del plugin " . $plugin . "\n";
 
-                include 'plugins/' . $plugin . '/cron.php';
+                include_once 'plugins/' . $plugin . '/cron.php';
 
                 echo "\n***********************";
             }

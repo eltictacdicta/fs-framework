@@ -16,12 +16,14 @@
    </td>
    <td class="traduccion-origen">{% if fila.origen|length > 0 %}{{ fila.origen|nl2br }}{% else %}<span class="text-muted">—</span>{% endif %}</td>
    <td>
-      {% set atributos %}name="texto" class="form-control input-sm" aria-label="{{ trans('translations-translation') }}: {{ fila.etiqueta }}"
+      {% set atributos %}name="texto" class="form-control input-sm"
          hx-post="{{ url_guardar }}" hx-vals="{{ {'clave': fila.clave}|json_encode }}" hx-trigger="change" hx-target="closest tr" hx-swap="outerHTML"{% if fila.maximo|default(0) %} maxlength="{{ fila.maximo }}"{% endif %}{% endset %}
       {% if larga %}
-      <textarea {{ atributos }} rows="{{ min(6, 1 + (max(fila.origen|length, fila.texto|length) / 70)|round(0, 'floor')) }}">{{ fila.texto }}</textarea>
+      <label class="sr-only" for="traduccion-larga-{{ fila.clave }}">{{ trans('translations-translation') }}: {{ fila.etiqueta }}</label>
+      <textarea id="traduccion-larga-{{ fila.clave }}" {{ atributos }} rows="{{ min(6, 1 + (max(fila.origen|length, fila.texto|length) / 70)|round(0, 'floor')) }}">{{ fila.texto }}</textarea>
       {% else %}
-      <input type="text" {{ atributos }} value="{{ fila.texto }}" autocomplete="off">
+      <label class="sr-only" for="traduccion-{{ fila.clave }}">{{ trans('translations-translation') }}: {{ fila.etiqueta }}</label>
+      <input type="text" id="traduccion-{{ fila.clave }}" {{ atributos }} value="{{ fila.texto }}" autocomplete="off">
       {% endif %}
       {% if fila.error|default('') %}<small class="text-danger"><i class="fa fa-exclamation-triangle"></i> {{ fila.error }}</small>{% endif %}
    </td>

@@ -63,7 +63,6 @@ class admin_translations extends fs_controller
 
     protected function private_core()
     {
-        new fs_translation(); // crea la tabla la primera vez
         $request = $this->getRequest();
         $catalog = new InterfaceCatalog(FS_FOLDER);
         $this->sources = $catalog->sources();

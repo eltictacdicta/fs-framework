@@ -54,7 +54,7 @@ foreach (glob($root . '/plugins/*/phpstan.php') ?: [] as $declaration) {
     $found = true;
 
     // Inside a function so its variables cannot overwrite the ones used here.
-    $config = (static fn () => require $declaration)();
+    $config = (static fn () => require $declaration)(); // NOSONAR: the returned value is needed; require_once returns true from the second call on
     if (!is_array($config) || empty($config['paths'])) {
         fwrite(STDERR, "[$name] phpstan.php must return an array with 'paths'.\n");
         $failed = true;

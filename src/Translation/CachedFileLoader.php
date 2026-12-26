@@ -51,7 +51,7 @@ final class CachedFileLoader implements LoaderInterface
         // Bump FORMAT when the cached shape or a loader's parsing changes.
         $key = implode('|', [self::FORMAT, $this->loader::class, $resource, $locale, $domain, $mtime, (int) @filesize($resource)]);
         $file = $this->cacheDir . '/' . hash('xxh128', $key) . '.php';
-        $messages = is_file($file) ? @include $file : null;
+        $messages = is_file($file) ? @include $file : null; // NOSONAR: the returned value is needed; include_once returns true from the second call on
 
         if (!is_array($messages)) {
             $catalogue = $this->loader->load($resource, $locale, $domain);

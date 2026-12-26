@@ -9,7 +9,7 @@
 #}
 {% set edit_url = fsc.url() %}
 <div x-data="agenteEditModal" x-cloak>
-   <div class="htmx-alpine-backdrop" x-show="open" @click="close()"></div>
+   <div class="htmx-alpine-backdrop" x-show="open"></div>
    <div class="htmx-alpine-modal" id="modal_editar_agente" x-show="open" tabindex="-1" role="dialog">
       <div class="modal-dialog" role="document">
          <div class="modal-content">
