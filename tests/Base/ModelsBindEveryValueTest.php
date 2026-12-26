@@ -19,7 +19,8 @@ final class ModelsBindEveryValueTest extends TestCase
     private const HOSTILE = "x' OR '1'='1";
 
     /**
-     * @param list<string> $calls
+     * @param list<string> $fields
+     * @param array<string, list<mixed>> $calls
      */
     #[Test]
     #[DataProvider('models')]
@@ -35,11 +36,11 @@ final class ModelsBindEveryValueTest extends TestCase
             }
 
             foreach ($calls as $method => $args) {
-                try {
-                    $model->{$method}(...$args);
-                } catch (\Error) {
-                    // A finder may try to build a full model from the fake row; its query is already recorded.
+                // With rows, a finder would build a real model, which needs a database; its query is covered without rows.
+                if ($rows !== false && preg_match('/^(get|all|responsables)/', $method) === 1) {
+                    continue;
                 }
+                $model->{$method}(...$args);
             }
 
             $this->assertBound($db->statements);
