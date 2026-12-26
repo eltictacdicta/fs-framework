@@ -70,6 +70,15 @@
                     <i class="fa fa-trash" aria-hidden="true"></i>
                     <span class="hidden-xs">&nbsp;Limpiar la cache</span>
                 </button>
+                <button type="submit" name="action" value="remove-all" class="btn btn-xs btn-danger">
+                    <i class="fa fa-trash" aria-hidden="true"></i>
+                    <span class="hidden-xs">&nbsp;Borrar historial</span>
+                </button>
+                {% if fsc.cron_error %}
+                <button type="submit" name="fix" value="TRUE" class="btn btn-xs btn-warning">
+                    <i class="fa fa-wrench" aria-hidden="true"></i>&nbsp;Corregir cron
+                </button>
+                {% endif %}
             </form>
             {% endif %}
         </div>
@@ -84,10 +93,13 @@
                     <div class="clearfix">
                         <h3 class="panel-title pull-left" style="margin-top: 7px;">Resumen de uso legacy</h3>
                         {% if fsc.allow_delete and fsc.has_legacy_usage() %}
-                        <a class="btn btn-xs btn-default pull-right" href="{{ fsc.url() }}&action=clear-legacy-usage">
-                            <i class="fa fa-eraser" aria-hidden="true"></i>
-                            <span class="hidden-xs">&nbsp;Limpiar historial</span>
-                        </a>
+                        <form method="post" action="{{ fsc.url() }}" class="pull-right">
+                            {{ csrf_field() }}
+                            <button type="submit" name="action" value="clear-legacy-usage" class="btn btn-xs btn-default">
+                                <i class="fa fa-eraser" aria-hidden="true"></i>
+                                <span class="hidden-xs">&nbsp;Limpiar historial</span>
+                            </button>
+                        </form>
                         {% endif %}
                     </div>
                 </div>

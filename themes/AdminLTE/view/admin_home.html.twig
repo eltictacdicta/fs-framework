@@ -11,6 +11,8 @@
 
 {% set system_updater_enabled = 'system_updater' in fsc.plugin_manager.enabled() %}
 
+{{ include('partials/post_action.html.twig') }}
+
 {% if fsc.plugin_cascade_js_available %}
 <script type="text/javascript" src="plugins/system_updater/view/js/plugin_cascade_ajax.js"></script>
 {% endif %}
@@ -57,13 +59,13 @@
             return false;
         }
 
-        window.location.href = adminHomeBaseUrl + '&enable=' + encodeURIComponent(pluginName) + '#plugins';
+        fsPostAction(adminHomeBaseUrl + '#plugins', { enable: pluginName });
         return false;
     }
 
     function adminHomeDisablePlugin(pluginName) {
         if (!window.fsPluginCascade) {
-            window.location.href = adminHomeBaseUrl + '&disable=' + encodeURIComponent(pluginName) + '#plugins';
+            fsPostAction(adminHomeBaseUrl + '#plugins', { disable: pluginName });
             return false;
         }
 
@@ -92,18 +94,18 @@
             title: '<b>Atención</b>',
             callback: function (result) {
                 if (result) {
-                    window.location.href = '{{ fsc.url()|e('js') }}&delete_plugin=' + name + '#plugins';
+                    fsPostAction(adminHomeBaseUrl + '#plugins', { delete_plugin: name });
                 }
             }
         });
     }
     function restaurar_backup(name) {
         bootbox.confirm({
-            message: '¿Desea restaurar el plugin <b>' + name + '</b> desde el backup? El plugin actual será reemplazado por la versión anterior.',
+            message: '¿Desea restaurar el plugin <b>' + $('<i>').text(name).html() + '</b> desde el backup? El plugin actual será reemplazado por la versión anterior.',
             title: '<b>Restaurar versión anterior</b>',
             callback: function (result) {
                 if (result) {
-                    window.location.href = '{{ fsc.url()|e('js') }}&restore_backup=' + name + '#plugins';
+                    fsPostAction(adminHomeBaseUrl + '#plugins', { restore_backup: name });
                 }
             }
         });
@@ -250,6 +252,17 @@
     });
 </script>
 
+{% if fsc.confirm_install_updater %}
+<div class="well">
+    <p>El actualizador necesita el plugin <b>system_updater</b>, que no está instalado.</p>
+    <form method="post" action="{{ fsc.url()|raw }}#plugins" style="display:inline;">
+        {{ csrf_field() }}
+        <button type="submit" name="install_system_updater" value="1" class="btn btn-sm btn-primary">
+            <span class="glyphicon glyphicon-download-alt"></span>&nbsp; Instalar system_updater
+        </button>
+    </form>
+</div>
+{% endif %}
 {% if not fsc.step %}
 <div class="well">
     <div class="page-header" style="margin-top: 0px;">
@@ -285,17 +298,26 @@
         herramientas y al flujo recomendado de mantenimiento.
     </p>
     {% if file_exists('plugins/system_updater') %}
-    <a href="{{ fsc.url()|raw }}&caca={{ fsc.random_string(4)|raw }}&enable=system_updater#plugins" class="btn btn-sm btn-primary">
-        <span class="glyphicon glyphicon-ok"></span>&nbsp; Activar system update
-    </a>
+    <form method="post" action="{{ fsc.url()|raw }}#plugins" style="display:inline;">
+        {{ csrf_field() }}
+        <button type="submit" name="enable" value="system_updater" class="btn btn-sm btn-primary">
+            <span class="glyphicon glyphicon-ok"></span>&nbsp; Activar system update
+        </button>
+    </form>
     {% else %}
-    <a href="{{ fsc.url()|raw }}&caca={{ fsc.random_string(4)|raw }}&install_system_updater=1#plugins" class="btn btn-sm btn-primary">
-        <span class="glyphicon glyphicon-download-alt"></span>&nbsp; Instalar system_updater
-    </a>
+    <form method="post" action="{{ fsc.url()|raw }}#plugins" style="display:inline;">
+        {{ csrf_field() }}
+        <button type="submit" name="install_system_updater" value="1" class="btn btn-sm btn-primary">
+            <span class="glyphicon glyphicon-download-alt"></span>&nbsp; Instalar system_updater
+        </button>
+    </form>
     {% endif %}
-    <a href="{{ fsc.url()|raw }}&caca={{ fsc.random_string(4)|raw }}&skip=TRUE#plugins" class="btn btn-sm btn-warning">
-        <span class="glyphicon glyphicon-remove"></span>&nbsp; No, gracias
-    </a>
+    <form method="post" action="{{ fsc.url()|raw }}#plugins" style="display:inline;">
+        {{ csrf_field() }}
+        <button type="submit" name="skip" value="TRUE" class="btn btn-sm btn-warning">
+            <span class="glyphicon glyphicon-remove"></span>&nbsp; No, gracias
+        </button>
+    </form>
 </div>
 {% else %}
 <div class="container-fluid" style="margin-top: 10px;">

@@ -85,14 +85,14 @@ class admin_user extends fs_controller
 
             if ($this->request->request->has('nnombre')) {
                 $this->nuevo_empleado();
+            } else if ($this->request->request->has('senabled')) {
+                $this->desactivar_usuario();
             } else if ($this->request->getMethod() === 'POST') {
                 $this->modificar_user();
 
                 if ($this->request->request->has('roles_form_present')) {
                     $this->aplicar_roles();
                 }
-            } else if (fs_filter_input_req('senabled')) {
-                $this->desactivar_usuario();
             }
 
             /// Mapa codrol => responsable de las pertenencias del usuario, para
@@ -291,7 +291,7 @@ class admin_user extends fs_controller
             $this->new_error_msg('No se permite Activar/Desactivar a uno mismo.');
         } else {
             // Un usuario no se puede Activar/Desactivar a él mismo.
-            $this->suser->enabled = (fs_filter_input_req('senabled') == 'TRUE');
+            $this->suser->enabled = ($this->request->request->get('senabled') === 'TRUE');
 
             if ($this->suser->save()) {
                 if ($this->suser->enabled) {

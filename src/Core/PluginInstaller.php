@@ -48,16 +48,22 @@ class PluginInstaller
         $result = ['errors' => [], 'messages' => []];
         $pluginName = 'system_updater';
         $pluginsDir = $rootPath . '/plugins/';
-        $downloadPath = $rootPath . '/download_updater.zip';
+        $tmpDir = $rootPath . '/tmp';
+        $downloadPath = $tmpDir . '/system_updater_install_' . bin2hex(random_bytes(8)) . '.zip';
         $githubUrl = 'https://github.com/eltictacdicta/system_updater/archive/refs/heads/master.zip';
 
-        $existing = $this->handleExistingSystemUpdater($pluginsDir, $pluginName, $downloadPath);
+        $existing = $this->handleExistingSystemUpdater($pluginsDir, $pluginName);
         if ($existing !== null) {
             return $existing;
         }
 
         if (!is_writable($pluginsDir)) {
             $result['errors'][] = 'No hay permisos de escritura en la carpeta de plugins.';
+            return $result;
+        }
+
+        if (!is_dir($tmpDir) && !mkdir($tmpDir, 0755, true) && !is_dir($tmpDir)) {
+            $result['errors'][] = 'No se pudo crear el directorio temporal.';
             return $result;
         }
 
@@ -76,14 +82,13 @@ class PluginInstaller
     /**
      * @return array{errors: string[], messages: string[], redirect?: string}|null
      */
-    private function handleExistingSystemUpdater(string $pluginsDir, string $pluginName, string $downloadPath): ?array
+    private function handleExistingSystemUpdater(string $pluginsDir, string $pluginName): ?array
     {
         if (!file_exists($pluginsDir . $pluginName . self::ADMIN_UPDATER_CONTROLLER)) {
             return null;
         }
 
         $result = ['errors' => [], 'messages' => []];
-        @unlink($downloadPath);
         if (!in_array($pluginName, $this->pluginManager->enabled()) && !$this->pluginManager->enable($pluginName)) {
             $result['errors'][] = 'No se pudo activar el plugin <b>' . $pluginName . '</b>.';
             return $result;

@@ -227,6 +227,11 @@ class admin_agentes extends \FSFramework\Controller\HtmxCrudController
      */
     private function delete_agente()
     {
+        if (!$this->request->isMethod('POST')) {
+            $this->respondAgenteError('La eliminación solo acepta peticiones POST.');
+            return;
+        }
+
         if (!$this->allow_delete) {
             $this->respondAgenteError('No tienes permiso para eliminar en esta página.');
             return;

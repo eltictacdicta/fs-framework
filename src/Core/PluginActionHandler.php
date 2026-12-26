@@ -41,7 +41,7 @@ final class PluginActionHandler
     {
         $result = ['errors' => [], 'messages' => [], 'advices' => []];
 
-        if (filter_input(INPUT_GET, 'restore_backup')) {
+        if (filter_input(INPUT_POST, 'restore_backup')) {
             return $this->handleRestoreBackup($result);
         }
 
@@ -70,7 +70,7 @@ final class PluginActionHandler
      */
     private function handleRestoreBackup(array $result): array
     {
-        $pluginName = $this->normalizePluginName((string) filter_input(INPUT_GET, 'restore_backup'));
+        $pluginName = $this->normalizePluginName((string) filter_input(INPUT_POST, 'restore_backup'));
         if ($pluginName === '') {
             $result['errors'][] = 'Nombre de plugin no válido para restaurar el backup.';
             return $result;

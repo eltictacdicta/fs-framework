@@ -293,8 +293,7 @@ class fs_file_manager
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $filename = $zip->getNameIndex($i);
 
-            // Check for directory traversal attempts or absolute paths
-            if (strpos($filename, '../') !== false || strpos($filename, '..\\') !== false || strpos($filename, '/') === 0) {
+            if (!self::is_zip_entry_safe($zip, $i, $filename)) {
                 if (class_exists('fs_core_log')) {
                     $log = new fs_core_log();
                     $log->new_error("ALERTA DE SEGURIDAD: Archivo malicioso detectado en ZIP: " . $filename);
@@ -307,6 +306,22 @@ class fs_file_manager
         $res = $zip->extractTo($destination);
         $zip->close();
         return $res;
+    }
+
+    /**
+     * Rejects traversal segments, absolute paths (Unix and Windows) and symlinks.
+     */
+    private static function is_zip_entry_safe(ZipArchive $zip, int $index, string $filename): bool
+    {
+        $path = str_replace('\\', '/', $filename);
+        if ($path === '' || $path[0] === '/' || preg_match('/^[A-Za-z]:/', $path) || in_array('..', explode('/', $path), true)) {
+            return false;
+        }
+
+        // Unix file mode lives in the high 16 bits; 0120000 is S_IFLNK.
+        return !($zip->getExternalAttributesIndex($index, $opsys, $attr)
+            && $opsys === ZipArchive::OPSYS_UNIX
+            && (($attr >> 16) & 0170000) === 0120000);
     }
 
     /**

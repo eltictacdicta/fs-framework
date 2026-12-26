@@ -52,9 +52,12 @@
                                         <i class="fa fa-check"></i>&nbsp;{{ 'active_theme'|trans }}
                                     </button>
                                     {% else %}
-                                    <a href="{{ fsc.url()|raw }}&activate_theme={{ theme_id }}" class="btn btn-primary btn-block">
-                                        <i class="fa fa-paint-brush"></i>&nbsp;{{ 'activate_theme'|trans }}
-                                    </a>
+                                    <form method="post" action="{{ fsc.url()|raw }}">
+                                        {{ csrf_field() }}
+                                        <button type="submit" name="activate_theme" value="{{ theme_id }}" class="btn btn-primary btn-block">
+                                            <i class="fa fa-paint-brush"></i>&nbsp;{{ 'activate_theme'|trans }}
+                                        </button>
+                                    </form>
                                     {% endif %}
                                 </div>
                             </div>

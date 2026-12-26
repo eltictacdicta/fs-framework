@@ -43,6 +43,7 @@ class PluginInstallerTest extends TestCase
 
         $this->tempDir = sys_get_temp_dir() . '/fs_test_installer_' . uniqid();
         mkdir($this->tempDir . '/plugins', 0777, true);
+        mkdir($this->tempDir . '/tmp');
     }
 
     protected function tearDown(): void
@@ -55,8 +56,6 @@ class PluginInstallerTest extends TestCase
     #[Test]
     public function cleansUpZipWhenExtractionFails(): void
     {
-        $zipPath = $this->tempDir . '/download_updater.zip';
-
         $installer = new class($this->createPluginManagerMock()) extends PluginInstaller {
             protected function downloadSystemUpdater(string $githubUrl, string $downloadPath): bool
             {
@@ -67,11 +66,11 @@ class PluginInstallerTest extends TestCase
         $result = $installer->installSystemUpdaterIn($this->tempDir);
 
         $this->assertNotEmpty($result['errors']);
-        $this->assertFileDoesNotExist($zipPath);
+        $this->assertSame([], glob($this->tempDir . '/tmp/*'));
     }
 
     #[Test]
-    public function cleansUpZipWhenPluginAlreadyInstalledAndEnabled(): void
+    public function redirectsWithoutDownloadingWhenPluginAlreadyInstalledAndEnabled(): void
     {
         mkdir($this->tempDir . '/plugins/system_updater/controller', 0777, true);
         file_put_contents(
@@ -79,21 +78,16 @@ class PluginInstallerTest extends TestCase
             '<?php'
         );
 
-        $zipPath = $this->tempDir . '/download_updater.zip';
-        file_put_contents($zipPath, 'leftover-zip-from-previous-run');
-
         $installer = new PluginInstaller($this->createPluginManagerMock(['system_updater']));
         $result = $installer->installSystemUpdaterIn($this->tempDir);
 
         $this->assertEmpty($result['errors']);
-        $this->assertFileDoesNotExist($zipPath);
+        $this->assertSame([], glob($this->tempDir . '/tmp/*'));
     }
 
     #[Test]
     public function cleansUpZipWhenExtractionSucceedsButEnableFails(): void
     {
-        $zipPath = $this->tempDir . '/download_updater.zip';
-
         $pluginManager = $this->createMock(\fs_plugin_manager::class);
         $pluginManager->method('enabled')->willReturn([]);
         $pluginManager->method('enable')->willReturn(false);
@@ -114,7 +108,7 @@ class PluginInstallerTest extends TestCase
 
         $result = $installer->installSystemUpdaterIn($this->tempDir);
 
-        $this->assertFileDoesNotExist($zipPath);
+        $this->assertSame([], glob($this->tempDir . '/tmp/*'));
     }
 
     private function createPluginManagerMock(array $enabled = []): \fs_plugin_manager

@@ -29,6 +29,12 @@ class admin_info extends fs_list_controller
 
     private $fsvar;
 
+    /**
+     * El cron ha fallado: la vista muestra el botón para corregirlo.
+     * @var bool
+     */
+    public $cron_error = false;
+
     public function __construct()
     {
         parent::__construct(__CLASS__, 'Información del sistema', 'admin', TRUE, TRUE);
@@ -133,7 +139,6 @@ class admin_info extends fs_list_controller
         $this->add_tab('logs', 'Historal', 'fs_logs', 'fa-book');
         $this->add_search_columns('logs', ['usuario', 'tipo', 'detalle', 'ip', 'controlador']);
         $this->add_sort_option('logs', ['fecha'], 2);
-        $this->add_button('logs', 'Borrar', $this->url() . '&action=remove-all', 'fa-trash', 'btn-danger');
 
         /// filtros
         $tipos = $this->sql_distinct('fs_logs', 'tipo');
@@ -160,6 +165,11 @@ class admin_info extends fs_list_controller
 
     protected function exec_previous_action($action)
     {
+        /// Todas las acciones de esta página borran datos: sólo POST (+ CSRF en pre_private_core).
+        if (!$this->request->isMethod('POST')) {
+            return parent::exec_previous_action($action);
+        }
+
         switch ($action) {
             case 'clear-legacy-usage':
                 return $this->clear_legacy_usage_action();
@@ -188,7 +198,7 @@ class admin_info extends fs_list_controller
             ]
         );
 
-        if (isset($_GET['fix'])) {
+        if (filter_input(INPUT_POST, 'fix')) {
             $cron_vars['cron_error'] = FALSE;
             $cron_vars['cron_lock'] = FALSE;
             $this->fsvar->array_save($cron_vars);
@@ -200,8 +210,8 @@ class admin_info extends fs_list_controller
                 . ' <a href="https://github.com/eltictacdicta/fs-framework/doc/2/configuracion/en-cron" target="_blank">cron</a>,'
                 . ' te perderás algunas características interesantes de FSFramework.');
         } else if ($cron_vars['cron_error']) {
-            $this->new_error_msg('Parece que ha habido un error con el cron. Haz clic <a href="' . $this->url()
-                . '&fix=TRUE">aquí</a> para corregirlo.');
+            $this->cron_error = true;
+            $this->new_error_msg('Parece que ha habido un error con el cron. Pulsa el botón <b>Corregir cron</b> para corregirlo.');
         } else if ($cron_vars['cron_lock']) {
             $this->new_advice('Se está ejecutando el cron.');
         }

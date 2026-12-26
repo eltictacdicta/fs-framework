@@ -110,6 +110,13 @@ class admin_home extends fs_controller
      */
     public $recent_backups;
 
+    /**
+     * updater.php nos ha enviado aquí porque falta system_updater: la vista pide
+     * confirmar la instalación.
+     * @var bool
+     */
+    public $confirm_install_updater = false;
+
     public function __construct()
     {
         parent::__construct(__CLASS__, 'Panel de control', 'admin');
@@ -310,7 +317,7 @@ class admin_home extends fs_controller
             return;
         }
 
-        if (filter_input(INPUT_GET, 'updated')) {
+        if (filter_input(INPUT_POST, 'updated')) {
             /// el sistema ya se ha actualizado
             $this->fs_var->simple_delete('updates');
             $this->activar_comprobacion_columnas();
@@ -324,6 +331,12 @@ class admin_home extends fs_controller
         }
 
         if (filter_input(INPUT_GET, 'install_system_updater')) {
+            /// updater.php llega por GET: sólo mostramos el botón que lanza el POST
+            $this->confirm_install_updater = true;
+            return;
+        }
+
+        if (filter_input(INPUT_POST, 'install_system_updater')) {
             /// instalar automáticamente el plugin system_updater desde GitHub
             $this->install_system_updater();
             return;
@@ -373,9 +386,9 @@ class admin_home extends fs_controller
             return;
         }
 
-        if (filter_input(INPUT_GET, 'activate_theme')) {
+        if (filter_input(INPUT_POST, 'activate_theme')) {
             /// activar tema
-            $themeName = filter_input(INPUT_GET, 'activate_theme');
+            $themeName = filter_input(INPUT_POST, 'activate_theme');
             $themeManager = \FSFramework\Core\ThemeManager::getInstance();
             if ($themeManager->activateTheme($themeName)) {
                 $this->new_message('Tema <b>' . htmlspecialchars($themeName) . '</b> activado correctamente.');
@@ -385,7 +398,7 @@ class admin_home extends fs_controller
             return;
         }
 
-        if (filter_input(INPUT_GET, 'skip')) {
+        if (filter_input(INPUT_POST, 'skip')) {
             if ($this->step == '1') {
                 $this->step = '2';
                 $this->fs_var->simple_save('install_step', $this->step);
@@ -393,7 +406,7 @@ class admin_home extends fs_controller
             return;
         }
 
-        if (filter_input(INPUT_GET, 'restore_backup')) {
+        if (filter_input(INPUT_POST, 'restore_backup')) {
             $handlerResult = (new \FSFramework\Core\PluginActionHandler($this->plugin_manager))->handle();
             $this->applyHandlerResult($handlerResult);
             return;
@@ -413,21 +426,21 @@ class admin_home extends fs_controller
         if (filter_input(INPUT_POST, 'modpages')) {
             /// activar/desactivas páginas del menú
             $this->enable_pages();
-        } else if (filter_input(INPUT_GET, 'enable')) {
+        } else if (filter_input(INPUT_POST, 'enable')) {
             /// activar plugin
-            $this->enable_plugin(filter_input(INPUT_GET, 'enable'));
-        } else if (filter_input(INPUT_GET, 'disable')) {
+            $this->enable_plugin(filter_input(INPUT_POST, 'enable'));
+        } else if (filter_input(INPUT_POST, 'disable')) {
             /// desactivar plugin
-            $this->disable_plugin(filter_input(INPUT_GET, 'disable'));
-        } else if (filter_input(INPUT_GET, 'delete_plugin')) {
+            $this->disable_plugin(filter_input(INPUT_POST, 'disable'));
+        } else if (filter_input(INPUT_POST, 'delete_plugin')) {
             /// eliminar plugin
-            $this->delete_plugin(filter_input(INPUT_GET, 'delete_plugin'));
+            $this->delete_plugin(filter_input(INPUT_POST, 'delete_plugin'));
         } else if (filter_input(INPUT_POST, 'install')) {
             /// instalar plugin (copiarlo y descomprimirlo)
             $handlerResult = (new \FSFramework\Core\PluginActionHandler($this->plugin_manager))->handle();
             $this->pending_plugin = $_SESSION['pending_plugin'] ?? null;
             $this->applyHandlerResult($handlerResult);
-        } else if (filter_input(INPUT_GET, 'reset')) {
+        } else if (filter_input(INPUT_POST, 'reset')) {
             /// reseteamos la configuración avanzada
             $this->settings->reset();
             $this->new_message('Configuración reiniciada correctamente, pulsa <a href="' . $this->url() . '#avanzado">aquí</a> para continuar.', TRUE);

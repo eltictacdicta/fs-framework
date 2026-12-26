@@ -104,7 +104,7 @@ final class AdminAuthorityGuardsTest extends TestCase
         $body = $this->methodBody((string) file_get_contents($path), 'exec_actions');
 
         $guard = strpos($body, '$this->user->admin');
-        $updatedBranch = strpos($body, "filter_input(INPUT_GET, 'updated')");
+        $updatedBranch = strpos($body, "filter_input(INPUT_POST, 'updated')");
         $mutation = strpos($body, 'activar_comprobacion_columnas');
 
         $this->assertNotFalse($guard, 'exec_actions() must check $this->user->admin.');

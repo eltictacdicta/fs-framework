@@ -48,11 +48,11 @@ class admin_users extends fs_controller
 
         if (filter_input(INPUT_POST, 'nnick')) {
             $this->add_user();
-        } else if (filter_input(INPUT_GET, 'delete')) {
+        } else if (filter_input(INPUT_POST, 'delete')) {
             $this->delete_user();
         } else if (filter_input(INPUT_POST, 'nrol')) {
             $this->add_rol();
-        } else if (filter_input(INPUT_GET, 'delete_rol')) {
+        } else if (filter_input(INPUT_POST, 'delete_rol')) {
             $this->delete_rol();
         }
 
@@ -112,10 +112,12 @@ class admin_users extends fs_controller
 
     private function delete_user()
     {
-        $nu = $this->user->get(filter_input(INPUT_GET, 'delete'));
+        $nu = $this->user->get(filter_input(INPUT_POST, 'delete'));
         if ($nu) {
             if (!$this->user->admin) {
                 $this->new_error_msg("Solamente un administrador puede eliminar usuarios.", 'login', TRUE);
+            } else if ($nu->nick === $this->user->nick) {
+                $this->new_error_msg('No se permite eliminar el propio usuario.');
             } else if ($nu->delete()) {
                 $this->new_message("Usuario " . $nu->nick . " eliminado correctamente.", TRUE, 'login', TRUE);
             } else {
@@ -151,7 +153,7 @@ class admin_users extends fs_controller
             return;
         }
 
-        $rol = $this->rol->get(filter_input(INPUT_GET, 'delete_rol'));
+        $rol = $this->rol->get(filter_input(INPUT_POST, 'delete_rol'));
         if ($rol) {
             if ($rol->delete()) {
                 $this->new_message('Rol eliminado correctamente.');

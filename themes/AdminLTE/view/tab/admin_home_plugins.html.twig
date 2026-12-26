@@ -24,7 +24,7 @@
                     <div style="margin-top: 8px;">
                         <span style="margin-right: 5px;">Activar en orden:</span>
                         {% for idx, support_plugin in value.requires_support %}
-                            <a href="{{ fsc.url() }}&enable={{ support_plugin }}#plugins" class="btn btn-xs btn-primary" style="margin-left: 5px;">
+                            <a href="#" onclick="fsPostAction(adminHomeBaseUrl + '#plugins', { enable: '{{ support_plugin|e('js') }}' }); return false;" class="btn btn-xs btn-primary" style="margin-left: 5px;">
                                 <span class="badge" style="background-color: #fff; color: #337ab7; margin-right: 3px;">{{ idx + 1 }}</span>
                                 <span class="glyphicon glyphicon-ok"></span>&nbsp; {{ support_plugin }}
                             </a>
@@ -52,7 +52,7 @@
                     <span class="glyphicon glyphicon-save" aria-hidden="true"></span>&nbsp; Descargar
                 </a>
                 {% if value.has_backup %}
-                <a class="btn btn-xs btn-info" onclick="restaurar_backup('{{ value.name }}'); return false;" title="Restaurar versión anterior desde backup">
+                <a class="btn btn-xs btn-info" onclick="restaurar_backup('{{ value.name|e('js') }}'); return false;" title="Restaurar versión anterior desde backup">
                     <span class="glyphicon glyphicon-repeat" aria-hidden="true"></span>&nbsp; Restaurar versión anterior
                 </a>
                 {% endif %}
@@ -63,7 +63,7 @@
                 {% else %}
                 <div class="btn-group">
                     {% if not fsc.plugin_manager.disable_rm_plugins %}
-                    <a class="btn btn-xs btn-danger" onclick="eliminar('{{ value.name }}')" title="eliminar plugin">
+                    <a class="btn btn-xs btn-danger" onclick="eliminar('{{ value.name|e('js') }}')" title="eliminar plugin">
                         <span class="glyphicon glyphicon-trash"></span>
                     </a>
                     {% endif %}

@@ -1,0 +1,16 @@
+{#
+ # fsPostAction(url, params): lanza una acción que cambia datos por POST con el
+ # token CSRF de la sesión, para botones que no pueden ser un <form> propio.
+#}
+<script {{ csp_nonce_attr() }} type="text/javascript">
+    // Recargar tras un POST no debe repetir la acción.
+    window.history.replaceState(null, '', window.location.href);
+
+    function fsPostAction(url, params) {
+        var form = $('<form method="post"></form>').attr('action', url);
+        $.each($.extend({ _csrf_token: '{{ csrf_token() }}' }, params), function (name, value) {
+            $('<input type="hidden">').attr('name', name).val(value).appendTo(form);
+        });
+        form.appendTo('body').trigger('submit');
+    }
+</script>
