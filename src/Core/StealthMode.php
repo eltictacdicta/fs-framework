@@ -323,15 +323,11 @@ class StealthMode
             self::VAR_PAGE_TITLE,
         ];
 
-        $placeholders = [];
-        foreach ($keys as $k) {
-            $placeholders[] = $this->db->escape_string($k);
-        }
-        $inClause = "'" . implode("','", $placeholders) . "'";
+        $inClause = implode(',', array_fill(0, count($keys), '?'));
 
         $q = Tools::config('db_type', 'mysql') === 'mysql' ? '`' : '"';
         $sql = "SELECT name, " . $q . "varchar" . $q . " FROM " . self::TABLE . " WHERE name IN (" . $inClause . ")";
-        $data = $this->db->select($sql);
+        $data = $this->db->select($sql, $keys);
 
         if ($data) {
             foreach ($data as $row) {
@@ -346,24 +342,20 @@ class StealthMode
             return false;
         }
 
-        $escapedKey = $this->db->escape_string($key);
-        $escapedValue = $this->db->escape_string($value);
-
         $q = Tools::config('db_type', 'mysql') === 'mysql' ? '`' : '"';
 
         $exists = $this->db->select(
-            "SELECT name FROM " . self::TABLE . " WHERE name = '" . $escapedKey . "'"
+            "SELECT name FROM " . self::TABLE . " WHERE name = ?",
+            [$key]
         );
 
         if ($exists) {
-            $sql = "UPDATE " . self::TABLE . " SET " . $q . "varchar" . $q . " = '" . $escapedValue . "'"
-                 . " WHERE name = '" . $escapedKey . "'";
+            $sql = "UPDATE " . self::TABLE . " SET " . $q . "varchar" . $q . " = ? WHERE name = ?";
         } else {
-            $sql = "INSERT INTO " . self::TABLE . " (name, " . $q . "varchar" . $q . ")"
-                 . " VALUES ('" . $escapedKey . "', '" . $escapedValue . "')";
+            $sql = "INSERT INTO " . self::TABLE . " (" . $q . "varchar" . $q . ", name) VALUES (?, ?)";
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, null, [$value, $key]);
     }
 
     // -- Sesión --
@@ -415,10 +407,9 @@ class StealthMode
         }
 
         try {
-            $escapedUser = $this->db->escape_string($user);
-
             $result = $this->db->select(
-                "SELECT nick, password FROM fs_users WHERE nick = '" . $escapedUser . "' AND enabled = TRUE LIMIT 1"
+                'SELECT nick, password FROM fs_users WHERE nick = ? AND enabled = TRUE LIMIT 1',
+                [$user]
             );
 
             return !empty($result) && \FSFramework\Security\RememberMeTokens::isValid((object) $result[0], $logkey);

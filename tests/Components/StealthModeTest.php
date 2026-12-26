@@ -176,7 +176,7 @@ class StealthModeTest extends TestCase
         $saved = $stealth->saveCustomCss('.hero { color: #123456; background-image: url("/img/bg.png"); }');
 
         $this->assertTrue($saved);
-        $this->assertStringContainsString('background-image', $db->lastExecSql);
+        $this->assertStringContainsString('background-image', $db->lastSavedValue);
         $this->assertStringContainsString('varchar', $db->lastExecSql);
     }
 
@@ -188,10 +188,10 @@ class StealthModeTest extends TestCase
         $saved = $stealth->saveHomepageHtml('<div onclick="alert(1)"><a href="javascript:alert(1)">bad</a><script>alert(1)</script><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script></div>');
 
         $this->assertTrue($saved);
-        $this->assertStringNotContainsString('onclick', $db->lastExecSql);
-        $this->assertStringNotContainsString('javascript:alert(1)', $db->lastExecSql);
-        $this->assertStringNotContainsString('<script>alert(1)</script>', $db->lastExecSql);
-        $this->assertStringContainsString('cdn.jsdelivr.net', $db->lastExecSql);
+        $this->assertStringNotContainsString('onclick', $db->lastSavedValue);
+        $this->assertStringNotContainsString('javascript:alert(1)', $db->lastSavedValue);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $db->lastSavedValue);
+        $this->assertStringContainsString('cdn.jsdelivr.net', $db->lastSavedValue);
     }
 
     #[\PHPUnit\Framework\Attributes\RunInSeparateProcess]
@@ -378,13 +378,14 @@ class StealthModeTest extends TestCase
     }
 
     /**
-     * @return \fs_db2&object{lastExecSql: string}
+     * @return \fs_db2&object{lastExecSql: string, lastSavedValue: string}
      */
     private function createDbStub(array $settings = []): \fs_db2
     {
         return new class($settings) extends \fs_db2 {
             private array $settings = [];
             public string $lastExecSql = '';
+            public string $lastSavedValue = '';
 
             public function __construct(array $settings = [])
             {
@@ -432,8 +433,9 @@ class StealthModeTest extends TestCase
             {
                 $this->lastExecSql = $sql;
 
-                if (preg_match("/UPDATE fs_vars SET [`\"]varchar[`\"] = '(.+)' WHERE name = '([^']+)'/", $sql, $matches) === 1) {
-                    $this->settings[stripslashes($matches[2])] = stripslashes($matches[1]);
+                [$this->lastSavedValue, $name] = $params;
+                if (str_starts_with($sql, 'UPDATE fs_vars')) {
+                    $this->settings[$name] = $this->lastSavedValue;
                 }
 
                 if (preg_match("/INSERT INTO fs_vars \(name, [`\"]varchar[`\"]\) VALUES \('([^']+)', '(.+)'\)/", $sql, $matches) === 1) {
