@@ -35,7 +35,7 @@
 
 {# ===================================================================== #}
 {# table(id, options)                                                    #}
-{# <table> shell + <thead> from columns + <tbody> iterating row partial.  #}
+{# table shell + thead from columns + tbody iterating row partial.        #}
 {# options: {rows, columns, rowPartial, sortable}                        #}
 {# ===================================================================== #}
 {% macro table(id, options = {}) %}
@@ -47,7 +47,7 @@
     <thead>
         <tr>
 {% for col in columns %}
-            <th scope="col" class="{{ col.class|default('') }}" style="{{ col.style|default('') }}">{{ col.label|default('') }}</th>
+            <th scope="col"{% if col.class is defined %} class="{{ col.class }}"{% endif %}{% if col.style is defined %} style="{{ col.style }}"{% endif %}>{{ col.label|default('') }}</th>
 {% endfor %}
         </tr>
     </thead>
