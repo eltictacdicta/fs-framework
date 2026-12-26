@@ -21,6 +21,8 @@ namespace Tests\Support;
  */
 final class IdiomaModelFakeDb
 {
+    use RendersBoundSql;
+
     /** @var array<string, array{codidioma: string, nombre: string, activo: bool, por_defecto: bool}> */
     public array $idiomas = [];
 
@@ -140,7 +142,7 @@ final class IdiomaModelFakeDb
 
     public function select($sql, $params = [])
     {
-        $sql = trim((string) $sql);
+        $sql = $this->renderBound(trim((string) $sql), $params);
 
         if (preg_match('/^SELECT COUNT\(\*\) as total FROM ' . preg_quote(\idioma::TABLE, '/') . ';?$/i', $sql)) {
             return [['total' => (string) count($this->idiomas)]];
@@ -225,7 +227,7 @@ final class IdiomaModelFakeDb
 
     public function exec($sql, $transaction = null, $params = [], $batch = false)
     {
-        $sql = trim((string) $sql);
+        $sql = $this->renderBound(trim((string) $sql), $params);
         $this->executed[] = $sql;
 
         // Like fs_db2: unless FALSE is passed, exec() opens its own transaction,

@@ -25,6 +25,8 @@ require_once FS_FOLDER . '/model/fs_rol_access.php';
  */
 final class RolAccessDbStub
 {
+    use \Tests\Support\RendersBoundSql;
+
     /** @var array<int, array<string, mixed>>|false */
     public array|false $selectResult = false;
 
@@ -38,7 +40,7 @@ final class RolAccessDbStub
 
     public function exec(string $sql, $transaction = null, array $params = [], bool $batch = false): bool
     {
-        $this->executedSql[] = $sql;
+        $this->executedSql[] = $this->renderBound($sql, $params);
         return true;
     }
 

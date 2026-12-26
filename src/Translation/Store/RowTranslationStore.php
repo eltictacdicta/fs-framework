@@ -61,7 +61,8 @@ final class RowTranslationStore implements TranslationStoreInterface
 
         $rows = $this->db->select(
             'SELECT ' . $column . ' FROM ' . $this->table
-            . ' WHERE ' . $this->recordWhere() . ' AND ' . $this->localeWhere($locale) . ';'
+            . ' WHERE ' . $this->rowWhere() . ';',
+            $this->rowParams($locale)
         );
         if (!$rows) {
             return null;
@@ -98,7 +99,8 @@ final class RowTranslationStore implements TranslationStoreInterface
     public function purgeLanguage(string $locale): int
     {
         $rows = $this->db->select(
-            'SELECT COUNT(*) as total FROM ' . $this->table . ' WHERE ' . $this->localeWhere($locale) . ';'
+            'SELECT COUNT(*) as total FROM ' . $this->table . ' WHERE ' . $this->localeColumn . ' = ?;',
+            [$this->db->bind_value($locale)]
         );
         $count = (int) ($rows[0]['total'] ?? 0);
         if ($count < 1) {
@@ -106,7 +108,9 @@ final class RowTranslationStore implements TranslationStoreInterface
         }
 
         $this->db->exec(
-            'DELETE FROM ' . $this->table . ' WHERE ' . $this->localeWhere($locale) . ';'
+            'DELETE FROM ' . $this->table . ' WHERE ' . $this->localeColumn . ' = ?;',
+            NULL,
+            [$this->db->bind_value($locale)]
         );
 
         return $count;
@@ -119,11 +123,12 @@ final class RowTranslationStore implements TranslationStoreInterface
 
     private function clear(string $column, string $locale): bool
     {
-        $where = $this->recordWhere() . ' AND ' . $this->localeWhere($locale);
+        $where = $this->rowWhere();
+        $params = $this->rowParams($locale);
 
         // Propagation matters: a failed UPDATE/DELETE must surface as a false
         // `set()` result, never as a silent success.
-        if (!$this->db->exec('UPDATE ' . $this->table . ' SET ' . $column . ' = NULL WHERE ' . $where . ';')) {
+        if (!$this->db->exec('UPDATE ' . $this->table . ' SET ' . $column . ' = NULL WHERE ' . $where . ';', NULL, $params)) {
             return false;
         }
 
@@ -135,27 +140,27 @@ final class RowTranslationStore implements TranslationStoreInterface
         }
 
         return (bool) $this->db->exec(
-            'DELETE FROM ' . $this->table . ' WHERE ' . $where . ' AND ' . implode(' AND ', $nulls) . ';'
+            'DELETE FROM ' . $this->table . ' WHERE ' . $where . ' AND ' . implode(' AND ', $nulls) . ';',
+            NULL,
+            $params
         );
     }
 
     private function write(string $column, string $locale, string $value): bool
     {
-        $where = $this->recordWhere() . ' AND ' . $this->localeWhere($locale);
-
         if ($this->rowExists($locale)) {
             return (bool) $this->db->exec(
-                'UPDATE ' . $this->table . ' SET ' . $column . ' = ' . $this->db->var2str($value)
-                . ' WHERE ' . $where . ';'
+                'UPDATE ' . $this->table . ' SET ' . $column . ' = ? WHERE ' . $this->rowWhere() . ';',
+                NULL,
+                [$this->db->bind_value($value), ...$this->rowParams($locale)]
             );
         }
 
         return (bool) $this->db->exec(
             'INSERT INTO ' . $this->table
-            . ' (' . $this->recordColumn . ', ' . $this->localeColumn . ', ' . $column . ') VALUES ('
-            . $this->db->var2str($this->recordKey) . ', '
-            . $this->db->var2str($locale) . ', '
-            . $this->db->var2str($value) . ');'
+            . ' (' . $this->recordColumn . ', ' . $this->localeColumn . ', ' . $column . ') VALUES (?, ?, ?);',
+            NULL,
+            [...$this->rowParams($locale), $this->db->bind_value($value)]
         );
     }
 
@@ -163,7 +168,8 @@ final class RowTranslationStore implements TranslationStoreInterface
     {
         $rows = $this->db->select(
             'SELECT * FROM ' . $this->table
-            . ' WHERE ' . $this->recordWhere() . ' AND ' . $this->localeWhere($locale) . ';'
+            . ' WHERE ' . $this->rowWhere() . ';',
+            $this->rowParams($locale)
         );
 
         return (bool) $rows;
@@ -174,13 +180,16 @@ final class RowTranslationStore implements TranslationStoreInterface
         return $this->fieldColumns[$field] ?? null;
     }
 
-    private function recordWhere(): string
+    private function rowWhere(): string
     {
-        return $this->recordColumn . ' = ' . $this->db->var2str($this->recordKey);
+        return $this->recordColumn . ' = ? AND ' . $this->localeColumn . ' = ?';
     }
 
-    private function localeWhere(string $locale): string
+    /**
+     * @return list<mixed> values for rowWhere()
+     */
+    private function rowParams(string $locale): array
     {
-        return $this->localeColumn . ' = ' . $this->db->var2str($locale);
+        return [$this->db->bind_value($this->recordKey), $this->db->bind_value($locale)];
     }
 }

@@ -43,9 +43,7 @@ class fs_user_token extends fs_model implements RememberMeTokenStore
         // Lo caducado se limpia al emitir: es poco frecuente y no hace falta un cron.
         $this->db->exec('DELETE FROM fs_user_tokens WHERE ' . self::expiredSql($now) . ';');
 
-        $ok = $this->db->exec('INSERT INTO fs_user_tokens (token_hash, nick, key_ref, user_agent, ip, created_at, last_used) VALUES ('
-            . $this->var2str(RememberMeTokens::hashOf($token)) . ', ' . $this->var2str($nick) . ', ' . $this->var2str($keyRef) . ', '
-            . $this->var2str($userAgent) . ', ' . $this->var2str($ip) . ', ' . $now . ', ' . $now . ');');
+        $ok = $this->db->exec('INSERT INTO fs_user_tokens (token_hash, nick, key_ref, user_agent, ip, created_at, last_used) VALUES (?, ?, ?, ?, ?, ' . $now . ', ' . $now . ');', NULL, [$this->bind_value(RememberMeTokens::hashOf($token)), $this->bind_value($nick), $this->bind_value($keyRef), $this->bind_value($userAgent), $this->bind_value($ip)]);
 
         return $ok ? $token : '';
     }
@@ -54,14 +52,13 @@ class fs_user_token extends fs_model implements RememberMeTokenStore
     {
         $tokenHash = RememberMeTokens::hashOf($token);
         $now = time();
-        $rows = $this->db->select('SELECT key_ref, last_used FROM fs_user_tokens WHERE token_hash = '
-            . $this->var2str($tokenHash) . ' AND nick = ' . $this->var2str($nick) . ' AND NOT (' . self::expiredSql($now) . ');');
+        $rows = $this->db->select('SELECT key_ref, last_used FROM fs_user_tokens WHERE token_hash = ? AND nick = ? AND NOT (' . self::expiredSql($now) . ');', [$this->bind_value($tokenHash), $this->bind_value($nick)]);
         if (!$rows || !hash_equals((string) $rows[0]['key_ref'], $keyRef)) {
             return false;
         }
 
         if ($now - (int) $rows[0]['last_used'] >= self::TOUCH_EVERY) {
-            $this->db->exec('UPDATE fs_user_tokens SET last_used = ' . $now . ' WHERE token_hash = ' . $this->var2str($tokenHash) . ';');
+            $this->db->exec('UPDATE fs_user_tokens SET last_used = ' . $now . ' WHERE token_hash = ?;', NULL, [$this->bind_value($tokenHash)]);
         }
 
         return true;
@@ -69,24 +66,26 @@ class fs_user_token extends fs_model implements RememberMeTokenStore
 
     public function isLive(string $nick, string $token): bool
     {
-        return $this->liveRows('t.token_hash = ' . $this->var2str(RememberMeTokens::hashOf($token))
-            . ' AND t.nick = ' . $this->var2str($nick)) !== [];
+        return $this->liveRows('t.token_hash = ? AND t.nick = ?', [
+            $this->bind_value(RememberMeTokens::hashOf($token)),
+            $this->bind_value($nick),
+        ]) !== [];
     }
 
     public function revoke(string $nick, string $tokenHash): bool
     {
-        return (bool) $this->db->exec('DELETE FROM fs_user_tokens WHERE token_hash = ' . $this->var2str($tokenHash)
-            . ' AND nick = ' . $this->var2str($nick) . ';');
+        return (bool) $this->db->exec('DELETE FROM fs_user_tokens WHERE token_hash = ?'
+            . ' AND nick = ?;', NULL, [$this->bind_value($tokenHash), $this->bind_value($nick)]);
     }
 
     public function revokeAll(string $nick): bool
     {
-        return (bool) $this->db->exec('DELETE FROM fs_user_tokens WHERE nick = ' . $this->var2str($nick) . ';');
+        return (bool) $this->db->exec('DELETE FROM fs_user_tokens WHERE nick = ?;', NULL, [$this->bind_value($nick)]);
     }
 
     public function active(?string $nick): array
     {
-        $rows = $this->liveRows($nick === null ? '1 = 1' : 't.nick = ' . $this->var2str($nick));
+        $rows = $nick === null ? $this->liveRows('1 = 1') : $this->liveRows('t.nick = ?', [$this->bind_value($nick)]);
 
         return array_map(static fn($r) => [
             'token_hash' => (string) $r['token_hash'],
@@ -103,14 +102,15 @@ class fs_user_token extends fs_model implements RememberMeTokenStore
      * Esto no depende de que el borrado al cambiar la contraseña o desactivar
      * haya funcionado: la fila puede quedar, pero ya no cuenta.
      *
+     * @param list<mixed> $params valores de los ? de $where
      * @return list<array<string, mixed>>
      */
-    private function liveRows(string $where): array
+    private function liveRows(string $where, array $params = []): array
     {
         $rows = $this->db->select('SELECT t.token_hash, t.nick, t.key_ref, t.user_agent, t.ip, t.created_at, t.last_used, u.password'
             . ' FROM fs_user_tokens t JOIN fs_users u ON u.nick = t.nick'
             . ' WHERE ' . $where . ' AND u.enabled = TRUE'
-            . ' AND NOT (' . self::expiredSql(time(), 't.') . ') ORDER BY t.last_used DESC;') ?: [];
+            . ' AND NOT (' . self::expiredSql(time(), 't.') . ') ORDER BY t.last_used DESC;', $params) ?: [];
 
         return array_values(array_filter($rows, static fn($r) => hash_equals(
             (string) $r['key_ref'],

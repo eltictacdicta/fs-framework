@@ -88,10 +88,11 @@ class fs_extension extends fs_model
 
     public function get($name, $from)
     {
-        $sql = "SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($name)
-            . " AND page_from = " . $this->var2str($from) . ";";
+        $sql = "SELECT * FROM " . $this->table_name . " WHERE name = ?"
+            . " AND page_from = ?;";
+        $params = [$this->bind_value($name), $this->bind_value($from)];
 
-        $data = $this->db->select($sql);
+        $data = $this->db->select($sql, $params);
         if ($data) {
             return new fs_extension($data[0]);
         }
@@ -105,15 +106,15 @@ class fs_extension extends fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name)
-                . " AND page_from = " . $this->var2str($this->from) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?"
+                . " AND page_from = ?;", [$this->bind_value($this->name), $this->bind_value($this->from)]);
     }
 
     public function save()
     {
         // Validar que la página de origen (page_from) existe en fs_pages
         if (!is_null($this->from)) {
-            $page_exists = $this->db->select("SELECT name FROM fs_pages WHERE name = " . $this->var2str($this->from) . ";");
+            $page_exists = $this->db->select("SELECT name FROM fs_pages WHERE name = ?;", [$this->bind_value($this->from)]);
             if (!$page_exists) {
                 error_log("ERROR: No se puede guardar la extensión '{$this->name}' porque la página de origen '{$this->from}' no existe en fs_pages.");
                 return FALSE;
@@ -121,43 +122,40 @@ class fs_extension extends fs_model
         }
 
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET page_to = " . $this->var2str($this->to)
-                . ", type = " . $this->var2str($this->type)
-                . ", text = " . $this->var2str($this->text)
-                . ", params = " . $this->var2str($this->params)
-                . "  WHERE name = " . $this->var2str($this->name) . " AND page_from = " . $this->var2str($this->from) . ";";
+            $sql = "UPDATE " . $this->table_name . " SET page_to = ?"
+                . ", type = ?"
+                . ", text = ?"
+                . ", params = ?"
+                . "  WHERE name = ? AND page_from = ?;";
+            $params = [$this->bind_value($this->to), $this->bind_value($this->type), $this->bind_value($this->text), $this->bind_value($this->params), $this->bind_value($this->name), $this->bind_value($this->from)];
         } else {
             $sql = "INSERT INTO " . $this->table_name . " (name,page_from,page_to,type,text,params) VALUES
-                   (" . $this->var2str($this->name)
-                . "," . $this->var2str($this->from)
-                . "," . $this->var2str($this->to)
-                . "," . $this->var2str($this->type)
-                . "," . $this->var2str($this->text)
-                . "," . $this->var2str($this->params) . ");";
+                   (?, ?, ?, ?, ?, ?);";
+            $params = [$this->bind_value($this->name), $this->bind_value($this->from), $this->bind_value($this->to), $this->bind_value($this->type), $this->bind_value($this->text), $this->bind_value($this->params)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name)
-                . " AND page_from = " . $this->var2str($this->from) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = ?"
+                . " AND page_from = ?;", NULL, [$this->bind_value($this->name), $this->bind_value($this->from)]);
     }
 
     public function all_from($from)
     {
-        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE page_from = " . $this->var2str($from) . " ORDER BY name ASC;");
+        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE page_from = ? ORDER BY name ASC;", [$this->bind_value($from)]);
     }
 
     public function all_to($to)
     {
-        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE page_to = " . $this->var2str($to) . " ORDER BY name ASC;");
+        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE page_to = ? ORDER BY name ASC;", [$this->bind_value($to)]);
     }
 
     public function all_4_type($tipo)
     {
-        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE type = " . $this->var2str($tipo) . " ORDER BY name ASC;");
+        return $this->all_from_sql("SELECT * FROM " . $this->table_name . " WHERE type = ? ORDER BY name ASC;", [$this->bind_value($tipo)]);
     }
 
     public function all()
@@ -165,11 +163,11 @@ class fs_extension extends fs_model
         return $this->all_from_sql("SELECT * FROM " . $this->table_name . " ORDER BY name ASC;");
     }
 
-    private function all_from_sql($sql)
+    private function all_from_sql($sql, array $params = [])
     {
         $elist = [];
 
-        $data = $this->db->select($sql);
+        $data = $this->db->select($sql, $params);
         if ($data) {
             foreach ($data as $d) {
                 $elist[] = new fs_extension($d);

@@ -26,6 +26,13 @@ namespace FSFramework\model;
  */
 class fs_user extends \fs_model
 {
+    /** Columnas que guarda save(), además de la clave. */
+    private const COLUMNS = [
+        'password', 'email', 'log_key', 'codagente', 'admin', 'enabled',
+        'last_login', 'last_login_time', 'last_ip', 'last_browser', 'fs_page', 'css',
+        'reset_token', 'reset_token_expires',
+    ];
+
 
     /**
      * Clave primaria. Varchar (12).
@@ -687,35 +694,7 @@ class fs_user extends \fs_model
             }
             $this->clean_cache();
 
-            $columns = [
-                'password' => $this->password,
-                'email' => $this->email,
-                'log_key' => $this->log_key,
-                'codagente' => $this->codagente,
-                'admin' => $this->admin,
-                'enabled' => $this->enabled,
-                'last_login' => $this->last_login,
-                'last_login_time' => $this->last_login_time,
-                'last_ip' => $this->last_ip,
-                'last_browser' => $this->last_browser,
-                'fs_page' => $this->fs_page,
-                'css' => $this->css,
-                'reset_token' => $this->reset_token,
-                'reset_token_expires' => $this->reset_token_expires,
-            ];
-            $params = array_map([$this, 'bind_value'], array_values($columns));
-
-            if ($this->exists()) {
-                $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
-                $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE nick = ?;";
-                $params[] = $this->bind_value($this->nick);
-            } else {
-                $sql = "INSERT INTO " . $this->table_name . " (nick, " . implode(', ', array_keys($columns)) . ")"
-                    . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
-                array_unshift($params, $this->bind_value($this->nick));
-            }
-
-            return $this->db->exec($sql, NULL, $params);
+            return $this->save_row('nick', self::COLUMNS, (bool) $this->exists());
         }
 
         return FALSE;

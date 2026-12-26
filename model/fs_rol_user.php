@@ -69,8 +69,8 @@ class fs_rol_user extends fs_model
         }
 
         return $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name
-            . self::SQL_WHERE . "codrol = " . $this->var2str($this->codrol)
-                . " AND fs_user = " . $this->var2str($this->fs_user) . ";");
+            . self::SQL_WHERE . "codrol = ?"
+                . " AND fs_user = ?;", [$this->bind_value($this->codrol), $this->bind_value($this->fs_user)]);
     }
 
     public function save()
@@ -79,33 +79,32 @@ class fs_rol_user extends fs_model
         /// pertenencia ya existente, y los llamadores antiguos que solo fijan
         /// codrol+fs_user siguen funcionando (responsable por defecto FALSE).
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET responsable = " . $this->var2str($this->responsable)
-                . " WHERE codrol = " . $this->var2str($this->codrol)
-                . " AND fs_user = " . $this->var2str($this->fs_user) . ";";
+            $sql = "UPDATE " . $this->table_name . " SET responsable = ?"
+                . " WHERE codrol = ?"
+                . " AND fs_user = ?;";
+            $params = [$this->bind_value($this->responsable), $this->bind_value($this->codrol), $this->bind_value($this->fs_user)];
 
-            return $this->db->exec($sql);
+            return $this->db->exec($sql, NULL, $params);
         }
 
-        $sql = "INSERT INTO " . $this->table_name . " (codrol,fs_user,responsable) VALUES "
-            . "(" . $this->var2str($this->codrol)
-            . "," . $this->var2str($this->fs_user)
-            . "," . $this->var2str($this->responsable) . ");";
+        $sql = "INSERT INTO " . $this->table_name . " (codrol,fs_user,responsable) VALUES (?, ?, ?);";
+        $params = [$this->bind_value($this->codrol), $this->bind_value($this->fs_user), $this->bind_value($this->responsable)];
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
         return $this->db->exec("DELETE FROM " . $this->table_name .
-                " WHERE codrol = " . $this->var2str($this->codrol) .
-                " AND fs_user = " . $this->var2str($this->fs_user) . ";");
+                " WHERE codrol = ?" .
+                " AND fs_user = ?;", NULL, [$this->bind_value($this->codrol), $this->bind_value($this->fs_user)]);
     }
 
     public function all_from_rol($codrol)
     {
         $accesslist = [];
 
-        $data = $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name . self::SQL_WHERE . "codrol = " . $this->var2str($codrol) . ";");
+        $data = $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name . self::SQL_WHERE . "codrol = ?;", [$this->bind_value($codrol)]);
         if ($data) {
             foreach ($data as $a) {
                 $accesslist[] = new fs_rol_user($a);
@@ -127,8 +126,8 @@ class fs_rol_user extends fs_model
         $list = [];
 
         $data = $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name
-            . self::SQL_WHERE . "codrol = " . $this->var2str($codrol)
-            . " AND responsable = " . $this->var2str(TRUE) . ";");
+            . self::SQL_WHERE . "codrol = ?"
+            . " AND responsable = ?;", [$this->bind_value($codrol), $this->bind_value(TRUE)]);
         if ($data) {
             foreach ($data as $a) {
                 $list[] = new fs_rol_user($a);
@@ -142,7 +141,7 @@ class fs_rol_user extends fs_model
     {
         $list = [];
 
-        $data = $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name . self::SQL_WHERE . "fs_user = " . $this->var2str($nick) . ";");
+        $data = $this->db->select(self::SQL_SELECT_ALL_FROM . $this->table_name . self::SQL_WHERE . "fs_user = ?;", [$this->bind_value($nick)]);
         if ($data) {
             foreach ($data as $a) {
                 $list[] = new fs_rol_user($a);

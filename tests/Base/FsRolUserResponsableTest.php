@@ -28,6 +28,8 @@ require_once FS_FOLDER . '/model/fs_rol_user.php';
  */
 final class RolUserDbStub
 {
+    use \Tests\Support\RendersBoundSql;
+
     /** @var array<int, array<string, mixed>>|false */
     public array|false $selectResult = false;
 
@@ -39,14 +41,14 @@ final class RolUserDbStub
 
     public function select(string $sql, array $params = []): array|false
     {
-        $this->selectSql[] = $sql;
+        $this->selectSql[] = $this->renderBound($sql, $params);
 
         return $this->selectResult;
     }
 
     public function exec(string $sql, $transaction = null, array $params = [], bool $batch = false): bool
     {
-        $this->executedSql[] = $sql;
+        $this->executedSql[] = $this->renderBound($sql, $params);
 
         return true;
     }

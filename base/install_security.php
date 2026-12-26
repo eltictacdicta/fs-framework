@@ -26,7 +26,7 @@ function fs_install_start_session(): void
         || (!empty($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');
 
     session_name(fs_install_resolve_session_name());
-    session_set_cookie_params([
+    session_set_cookie_params([ // NOSONAR: Secure follows the detected transport; forcing it would break plain-HTTP installs
         'lifetime' => 0,
         'path' => fs_install_resolve_cookie_path(),
         'secure' => $secure,

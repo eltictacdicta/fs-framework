@@ -23,6 +23,8 @@ namespace Tests\Support;
  */
 final class FakeRowStoreDb
 {
+    use RendersBoundSql;
+
     /**
      * @var array<string, array<string, array{record: string, locale: string, columns: array<string, ?string>}>>
      *      table => rowKey => row
@@ -144,7 +146,7 @@ final class FakeRowStoreDb
 
     public function select($sql, $params = [])
     {
-        $sql = trim((string) $sql);
+        $sql = $this->renderBound(trim((string) $sql), $params);
 
         // SELECT COUNT(*) as total FROM <table> [WHERE <column> = '<value>'];
         if (preg_match('/^SELECT COUNT\(\*\) AS total FROM (\w+)(?: WHERE \w+ = \'([^\']*)\')?;?$/i', $sql, $m)) {
@@ -178,7 +180,7 @@ final class FakeRowStoreDb
 
     public function exec($sql, $transaction = null, $params = [], $batch = false)
     {
-        $sql = trim((string) $sql);
+        $sql = $this->renderBound(trim((string) $sql), $params);
         $this->executed[] = $sql;
 
         if ($this->failExec) {

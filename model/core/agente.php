@@ -28,6 +28,13 @@ namespace FSFramework\model;
  */
 class agente extends \fs_model
 {
+    /** Columnas que guarda save(), además de la clave. */
+    private const COLUMNS = [
+        'nombre', 'apellidos', 'dnicif', 'telefono', 'email', 'cargo',
+        'provincia', 'ciudad', 'direccion', 'codpostal', 'f_nacimiento', 'f_alta',
+        'f_baja', 'seg_social', 'banco', 'porcomision',
+    ];
+
 
     /**
      * Clave primaria. Varchar (10).
@@ -258,38 +265,7 @@ class agente extends \fs_model
                 $this->codagente = $this->get_new_codigo();
             }
 
-            // Valores siempre como parámetros, nunca dentro del SQL.
-            $columns = [
-                'nombre' => $this->nombre,
-                'apellidos' => $this->apellidos,
-                'dnicif' => $this->dnicif,
-                'telefono' => $this->telefono,
-                'email' => $this->email,
-                'cargo' => $this->cargo,
-                'provincia' => $this->provincia,
-                'ciudad' => $this->ciudad,
-                'direccion' => $this->direccion,
-                'codpostal' => $this->codpostal,
-                'f_nacimiento' => $this->f_nacimiento,
-                'f_alta' => $this->f_alta,
-                'f_baja' => $this->f_baja,
-                'seg_social' => $this->seg_social,
-                'banco' => $this->banco,
-                'porcomision' => $this->porcomision,
-            ];
-            $params = array_map([$this, 'bind_value'], array_values($columns));
-
-            if ($exists) {
-                $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
-                $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE codagente = ?;";
-                $params[] = $this->bind_value($this->codagente);
-            } else {
-                $sql = "INSERT INTO " . $this->table_name . " (codagente, " . implode(', ', array_keys($columns)) . ")"
-                    . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
-                array_unshift($params, $this->bind_value($this->codagente));
-            }
-
-            return $this->db->exec($sql, NULL, $params);
+            return $this->save_row('codagente', self::COLUMNS, (bool) $exists);
         }
 
         return FALSE;

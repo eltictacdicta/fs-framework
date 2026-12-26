@@ -286,6 +286,31 @@ abstract class fs_model
     }
 
     /**
+     * Inserta o actualiza la fila de este modelo con sentencias preparadas.
+     *
+     * Los nombres de columna van en su propia lista, separados de los valores:
+     * el SQL se construye sólo con ellos y ningún dato puede llegar al texto.
+     *
+     * @param string $key columna clave
+     * @param list<string> $columns resto de columnas; cada una es también una propiedad del modelo
+     */
+    protected function save_row(string $key, array $columns, bool $exists): bool
+    {
+        $params = array_map(fn(string $column) => $this->bind_value($this->{$column}), $columns);
+
+        if ($exists) {
+            $sql = 'UPDATE ' . $this->table_name . ' SET ' . implode(' = ?, ', $columns) . ' = ? WHERE ' . $key . ' = ?;';
+            $params[] = $this->bind_value($this->{$key});
+        } else {
+            $sql = 'INSERT INTO ' . $this->table_name . ' (' . $key . ', ' . implode(', ', $columns) . ')'
+                . ' VALUES (?' . str_repeat(', ?', count($columns)) . ');';
+            array_unshift($params, $this->bind_value($this->{$key}));
+        }
+
+        return (bool) $this->db->exec($sql, NULL, $params);
+    }
+
+    /**
      * Convierte una variable con contenido binario a texto.
      * Lo hace en base64.
      * @param mixed $val

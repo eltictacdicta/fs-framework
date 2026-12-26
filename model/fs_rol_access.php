@@ -61,8 +61,8 @@ class fs_rol_access extends fs_model
         }
 
         return $this->db->select("SELECT * FROM " . $this->table_name
-                . " WHERE codrol = " . $this->var2str($this->codrol)
-                . " AND fs_page = " . $this->var2str($this->fs_page) . ";");
+                . " WHERE codrol = ?"
+                . " AND fs_page = ?;", [$this->bind_value($this->codrol), $this->bind_value($this->fs_page)]);
     }
 
     public function save()
@@ -75,31 +75,30 @@ class fs_rol_access extends fs_model
         }
 
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET allow_delete = " . $this->var2str($this->allow_delete)
-                . " WHERE codrol = " . $this->var2str($this->codrol)
-                . " AND fs_page = " . $this->var2str($this->fs_page) . ";";
+            $sql = "UPDATE " . $this->table_name . " SET allow_delete = ?"
+                . " WHERE codrol = ?"
+                . " AND fs_page = ?;";
+            $params = [$this->bind_value($this->allow_delete), $this->bind_value($this->codrol), $this->bind_value($this->fs_page)];
         } else {
-            $sql = "INSERT INTO " . $this->table_name . " (codrol,fs_page,allow_delete) VALUES "
-                . "(" . $this->var2str($this->codrol)
-                . "," . $this->var2str($this->fs_page)
-                . "," . $this->var2str($this->allow_delete) . ");";
+            $sql = "INSERT INTO " . $this->table_name . " (codrol,fs_page,allow_delete) VALUES (?, ?, ?);";
+            $params = [$this->bind_value($this->codrol), $this->bind_value($this->fs_page), $this->bind_value($this->allow_delete)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
         return $this->db->exec("DELETE FROM " . $this->table_name
-                . " WHERE codrol = " . $this->var2str($this->codrol)
-                . " AND fs_page = " . $this->var2str($this->fs_page) . ";");
+                . " WHERE codrol = ?"
+                . " AND fs_page = ?;", NULL, [$this->bind_value($this->codrol), $this->bind_value($this->fs_page)]);
     }
 
     public function all_from_rol($codrol)
     {
         $accesslist = [];
 
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = " . $this->var2str($codrol) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = ?;", [$this->bind_value($codrol)]);
         if ($data) {
             foreach ($data as $a) {
                 $accesslist[] = new fs_rol_access($a);

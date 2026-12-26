@@ -86,7 +86,7 @@ class idioma extends \fs_model
     public function get($cod)
     {
         $data = $this->db->select(
-            'SELECT * FROM ' . $this->table_name . ' WHERE codidioma = ' . $this->var2str($cod) . ';'
+            'SELECT * FROM ' . $this->table_name . ' WHERE codidioma = ?;', [$this->bind_value($cod)]
         );
         if ($data) {
             return new static($data[0]);
@@ -157,9 +157,7 @@ class idioma extends \fs_model
         // FALSE: exec() would otherwise commit on its own and defeat the rollback.
         $ok = $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;', FALSE)
             && $this->db->exec(
-                'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE, activo = TRUE WHERE codidioma = '
-                . $this->var2str($codidioma) . ';',
-                FALSE
+                'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE, activo = TRUE WHERE codidioma = ?;', FALSE, [$this->bind_value($codidioma)]
             );
 
         return $this->finish_transaction($ok && $this->apply_default_invariant());
@@ -223,9 +221,7 @@ class idioma extends \fs_model
 
         return $this->db->exec('UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE por_defecto = TRUE;', FALSE)
             && $this->db->exec(
-                'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE WHERE codidioma = '
-                . $this->var2str($target) . ';',
-                FALSE
+                'UPDATE ' . $this->table_name . ' SET por_defecto = TRUE WHERE codidioma = ?;', FALSE, [$this->bind_value($target)]
             );
     }
 
@@ -236,7 +232,7 @@ class idioma extends \fs_model
         }
 
         return $this->db->select(
-            'SELECT * FROM ' . $this->table_name . ' WHERE codidioma = ' . $this->var2str($this->codidioma) . ';'
+            'SELECT * FROM ' . $this->table_name . ' WHERE codidioma = ?;', [$this->bind_value($this->codidioma)]
         );
     }
 
@@ -277,28 +273,24 @@ class idioma extends \fs_model
         $ok = true;
         if ($this->por_defecto) {
             $ok = $this->db->exec(
-                'UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE codidioma != '
-                . $this->var2str($this->codidioma) . ';',
-                FALSE
+                'UPDATE ' . $this->table_name . ' SET por_defecto = FALSE WHERE codidioma != ?;', FALSE, [$this->bind_value($this->codidioma)]
             );
             $this->activo = true;
         }
 
         if ($this->exists()) {
             $sql = 'UPDATE ' . $this->table_name . ' SET '
-                . 'nombre = ' . $this->var2str($this->nombre)
-                . ', activo = ' . $this->var2str($this->activo)
-                . ', por_defecto = ' . $this->var2str($this->por_defecto)
-                . ' WHERE codidioma = ' . $this->var2str($this->codidioma) . ';';
+                . 'nombre = ?'
+                . ', activo = ?'
+                . ', por_defecto = ?'
+                . ' WHERE codidioma = ?;';
+            $params = [$this->bind_value($this->nombre), $this->bind_value($this->activo), $this->bind_value($this->por_defecto), $this->bind_value($this->codidioma)];
         } else {
-            $sql = 'INSERT INTO ' . $this->table_name . ' (codidioma, nombre, activo, por_defecto) VALUES ('
-                . $this->var2str($this->codidioma) . ','
-                . $this->var2str($this->nombre) . ','
-                . $this->var2str($this->activo) . ','
-                . $this->var2str($this->por_defecto) . ');';
+            $sql = 'INSERT INTO ' . $this->table_name . ' (codidioma, nombre, activo, por_defecto) VALUES (?,?,?,?);';
+            $params = [$this->bind_value($this->codidioma), $this->bind_value($this->nombre), $this->bind_value($this->activo), $this->bind_value($this->por_defecto)];
         }
 
-        return $this->finish_transaction($ok && $this->db->exec($sql, FALSE) && $this->apply_default_invariant());
+        return $this->finish_transaction($ok && $this->db->exec($sql, FALSE, $params) && $this->apply_default_invariant());
     }
 
     public function delete()
@@ -317,8 +309,7 @@ class idioma extends \fs_model
         $this->db->begin_transaction();
 
         $ok = $this->db->exec(
-            'DELETE FROM ' . $this->table_name . ' WHERE codidioma = ' . $this->var2str($this->codidioma) . ';',
-            FALSE
+            'DELETE FROM ' . $this->table_name . ' WHERE codidioma = ?;', FALSE, [$this->bind_value($this->codidioma)]
         );
 
         return $this->finish_transaction($ok && $this->apply_default_invariant());

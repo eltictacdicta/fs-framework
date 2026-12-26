@@ -118,7 +118,7 @@ class fs_session_manager
         // ahora lo resuelve la definición compartida), así que una guarda no
         // evita ningún fallo nuevo y sí obligaría a repetir los seis atributos,
         // que es el defecto que este cambio elimina.
-        session_set_cookie_params(SessionManager::sessionCookieParams());
+        session_set_cookie_params(SessionManager::sessionCookieParams()); // NOSONAR: Secure follows the detected transport (SecureRequestDetector); forcing it would break plain-HTTP installs
 
         ini_set('session.gc_maxlifetime', (string) $gcLifetime);
 

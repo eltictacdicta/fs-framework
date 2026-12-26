@@ -106,7 +106,7 @@ class fs_log extends fs_model
      */
     public function get($id)
     {
-        $data = $this->db->select("SELECT * FROM fs_logs WHERE id = " . $this->var2str($id) . ";");
+        $data = $this->db->select("SELECT * FROM fs_logs WHERE id = ?;", [$this->bind_value($id)]);
         if ($data) {
             return new fs_log($data[0]);
         }
@@ -124,7 +124,7 @@ class fs_log extends fs_model
             return FALSE;
         }
 
-        return (bool) $this->db->select("SELECT * FROM fs_logs WHERE id = " . $this->var2str($this->id) . ";");
+        return (bool) $this->db->select("SELECT * FROM fs_logs WHERE id = ?;", [$this->bind_value($this->id)]);
     }
 
     /**
@@ -149,28 +149,24 @@ class fs_log extends fs_model
         }
 
         if ($this->exists()) {
-            $sql = "UPDATE fs_logs SET fecha = " . $this->var2str($this->fecha)
-                . ", tipo = " . $this->var2str($this->tipo)
-                . ", detalle = " . $this->var2str($this->detalle)
-                . ", usuario = " . $this->var2str($this->usuario)
-                . ", ip = " . $this->var2str($this->ip)
-                . ", alerta = " . $this->var2str($this->alerta)
-                . ", controlador = " . $this->var2str($this->controlador)
-                . "  WHERE id=" . $this->var2str($this->id) . ";";
+            $sql = "UPDATE fs_logs SET fecha = ?"
+                . ", tipo = ?"
+                . ", detalle = ?"
+                . ", usuario = ?"
+                . ", ip = ?"
+                . ", alerta = ?"
+                . ", controlador = ?"
+                . "  WHERE id=?;";
+            $params = [$this->bind_value($this->fecha), $this->bind_value($this->tipo), $this->bind_value($this->detalle), $this->bind_value($this->usuario), $this->bind_value($this->ip), $this->bind_value($this->alerta), $this->bind_value($this->controlador), $this->bind_value($this->id)];
 
-            return $this->db->exec($sql);
+            return $this->db->exec($sql, NULL, $params);
         }
 
         $sql = "INSERT INTO fs_logs (fecha,tipo,detalle,usuario,ip,alerta,controlador) "
-            . "VALUES (" . $this->var2str($this->fecha) . ","
-            . $this->var2str($this->tipo) . ","
-            . $this->var2str($this->detalle) . ","
-            . $this->var2str($this->usuario) . ","
-            . $this->var2str($this->ip) . ","
-            . $this->var2str($this->alerta) . ","
-            . $this->var2str($this->controlador) . ");";
+            . "VALUES (?,?,?,?,?,?,?);";
+        $params = [$this->bind_value($this->fecha), $this->bind_value($this->tipo), $this->bind_value($this->detalle), $this->bind_value($this->usuario), $this->bind_value($this->ip), $this->bind_value($this->alerta), $this->bind_value($this->controlador)];
 
-        if ($this->db->exec($sql)) {
+        if ($this->db->exec($sql, NULL, $params)) {
             $this->id = $this->db->lastval();
             return TRUE;
         }
@@ -184,7 +180,7 @@ class fs_log extends fs_model
      */
     public function delete()
     {
-        return $this->db->exec("DELETE FROM fs_logs WHERE id = " . $this->var2str($this->id) . ";");
+        return $this->db->exec("DELETE FROM fs_logs WHERE id = ?;", NULL, [$this->bind_value($this->id)]);
     }
 
     /**
@@ -205,7 +201,7 @@ class fs_log extends fs_model
      */
     public function all_from($usuario)
     {
-        return $this->all_by_sql("SELECT * FROM fs_logs WHERE usuario = " . $this->var2str($usuario) . " ORDER BY fecha DESC");
+        return $this->all_by_sql("SELECT * FROM fs_logs WHERE usuario = ? ORDER BY fecha DESC", 0, FS_ITEM_LIMIT, [$this->bind_value($usuario)]);
     }
 
     /**
@@ -215,7 +211,7 @@ class fs_log extends fs_model
      */
     public function all_by($tipo)
     {
-        return $this->all_by_sql("SELECT * FROM fs_logs WHERE tipo = " . $this->var2str($tipo) . " ORDER BY fecha DESC");
+        return $this->all_by_sql("SELECT * FROM fs_logs WHERE tipo = ? ORDER BY fecha DESC", 0, FS_ITEM_LIMIT, [$this->bind_value($tipo)]);
     }
 
     /**
@@ -223,12 +219,13 @@ class fs_log extends fs_model
      * @param string $sql
      * @param int $offset
      * @param int $limit
+     * @param array $params
      * @return \fs_log[]
      */
-    private function all_by_sql($sql, $offset = 0, $limit = FS_ITEM_LIMIT)
+    private function all_by_sql($sql, $offset = 0, $limit = FS_ITEM_LIMIT, array $params = [])
     {
         $lista = [];
-        $data = $this->db->select_limit($sql, $limit, $offset);
+        $data = $this->db->select_limit($sql, $limit, $offset, $params);
         if ($data) {
             foreach ($data as $d) {
                 $lista[] = new fs_log($d);

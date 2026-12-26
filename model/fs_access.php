@@ -103,31 +103,30 @@ XML;
         }
 
         return $this->db->select("SELECT * FROM " . $this->table_name
-            . " WHERE fs_user = " . $this->var2str($this->fs_user)
-            . " AND fs_page = " . $this->var2str($this->fs_page) . ";");
+            . " WHERE fs_user = ?"
+            . " AND fs_page = ?;", [$this->bind_value($this->fs_user), $this->bind_value($this->fs_page)]);
     }
 
     public function save()
     {
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET allow_delete = " . $this->var2str($this->allow_delete)
-                . " WHERE fs_user = " . $this->var2str($this->fs_user)
-                . " AND fs_page = " . $this->var2str($this->fs_page) . ";";
+            $sql = "UPDATE " . $this->table_name . " SET allow_delete = ?"
+                . " WHERE fs_user = ?"
+                . " AND fs_page = ?;";
+            $params = [$this->bind_value($this->allow_delete), $this->bind_value($this->fs_user), $this->bind_value($this->fs_page)];
         } else {
-            $sql = "INSERT INTO " . $this->table_name . " (fs_user,fs_page,allow_delete) VALUES "
-                . "(" . $this->var2str($this->fs_user)
-                . "," . $this->var2str($this->fs_page)
-                . "," . $this->var2str($this->allow_delete) . ");";
+            $sql = "INSERT INTO " . $this->table_name . " (fs_user,fs_page,allow_delete) VALUES (?, ?, ?);";
+            $params = [$this->bind_value($this->fs_user), $this->bind_value($this->fs_page), $this->bind_value($this->allow_delete)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
         return $this->db->exec("DELETE FROM " . $this->table_name
-            . " WHERE fs_user = " . $this->var2str($this->fs_user)
-            . " AND fs_page = " . $this->var2str($this->fs_page) . ";");
+            . " WHERE fs_user = ?"
+            . " AND fs_page = ?;", NULL, [$this->bind_value($this->fs_user), $this->bind_value($this->fs_page)]);
     }
 
     /**
@@ -139,7 +138,7 @@ XML;
     {
         $accesslist = [];
 
-        $access = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE fs_user = " . $this->var2str($nick) . ";");
+        $access = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE fs_user = ?;", [$this->bind_value($nick)]);
         if ($access) {
             foreach ($access as $a) {
                 $accesslist[] = new fs_access($a);

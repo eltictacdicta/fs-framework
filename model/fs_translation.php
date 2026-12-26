@@ -96,7 +96,7 @@ class fs_translation extends fs_model
     {
         $this->id = sha1($this->source . '|' . $this->domain . '|' . $this->locale . '|' . $this->translation_key); // NOSONAR: primary key of stored rows, not a secret; changing it orphans them
 
-        return (bool) $this->db->select('SELECT id FROM ' . $this->table_name . ' WHERE id = ' . $this->var2str($this->id) . ';');
+        return (bool) $this->db->select('SELECT id FROM ' . $this->table_name . ' WHERE id = ?;', [$this->bind_value($this->id)]);
     }
 
     /** Guarda el texto; vacío = volver al del fichero. */
@@ -121,7 +121,7 @@ class fs_translation extends fs_model
 
     public function delete()
     {
-        $borrado = (bool) $this->db->exec('DELETE FROM ' . $this->table_name . ' WHERE id = ' . $this->var2str($this->id) . ';');
+        $borrado = (bool) $this->db->exec('DELETE FROM ' . $this->table_name . ' WHERE id = ?;', NULL, [$this->bind_value($this->id)]);
         self::forget_overrides();
 
         return $borrado;

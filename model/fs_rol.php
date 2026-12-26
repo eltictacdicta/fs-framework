@@ -58,7 +58,7 @@ class fs_rol extends fs_model
 
     public function get($codrol)
     {
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = " . $this->var2str($codrol) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = ?;", [$this->bind_value($codrol)]);
         if ($data) {
             return new fs_rol($data[0]);
         }
@@ -92,7 +92,7 @@ class fs_rol extends fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = " . $this->var2str($this->codrol) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE codrol = ?;", [$this->bind_value($this->codrol)]);
     }
 
     public function save()
@@ -100,21 +100,22 @@ class fs_rol extends fs_model
         $this->descripcion = $this->no_html($this->descripcion);
 
         if ($this->exists()) {
-            $sql = "UPDATE " . $this->table_name . " SET descripcion = " . $this->var2str($this->descripcion)
-                . " WHERE codrol = " . $this->var2str($this->codrol) . ";";
+            $sql = "UPDATE " . $this->table_name . " SET descripcion = ?"
+                . " WHERE codrol = ?;";
+            $params = [$this->bind_value($this->descripcion), $this->bind_value($this->codrol)];
         } else {
-            $sql = "INSERT INTO " . $this->table_name . " (codrol,descripcion) VALUES "
-                . "(" . $this->var2str($this->codrol)
-                . "," . $this->var2str($this->descripcion) . ");";
+            $sql = "INSERT INTO " . $this->table_name . " (codrol,descripcion) VALUES (?, ?);";
+            $params = [$this->bind_value($this->codrol), $this->bind_value($this->descripcion)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
-        $sql = "DELETE FROM " . $this->table_name . " WHERE codrol = " . $this->var2str($this->codrol) . ";";
-        return $this->db->exec($sql);
+        $sql = "DELETE FROM " . $this->table_name . " WHERE codrol = ?;";
+        $params = [$this->bind_value($this->codrol)];
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function all()
@@ -140,8 +141,9 @@ class fs_rol extends fs_model
         $ru = new fs_rol_user();
 
         $sql = "SELECT * FROM " . $this->table_name . " WHERE codrol IN "
-            . "(SELECT codrol FROM " . $ru->table_name() . " WHERE fs_user = " . $this->var2str($nick) . ");";
-        $data = $this->db->select($sql);
+            . "(SELECT codrol FROM " . $ru->table_name() . " WHERE fs_user = ?);";
+        $params = [$this->bind_value($nick)];
+        $data = $this->db->select($sql, $params);
         if ($data) {
             foreach ($data as $d) {
                 $lista[] = new fs_rol($d);

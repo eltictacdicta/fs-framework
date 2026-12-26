@@ -25,6 +25,12 @@
  */
 class fs_page extends fs_model
 {
+    /** Columnas que guarda save(), además de la clave. */
+    private const COLUMNS = [
+        'title', 'folder', 'version', 'show_on_menu', 'important', 'admin_only',
+        'orden',
+    ];
+
 
     /**
      * Clave primaria. Varchar (30).
@@ -172,29 +178,7 @@ class fs_page extends fs_model
     {
         $this->clean_cache();
 
-        // Valores siempre como parámetros, nunca dentro del SQL.
-        $columns = [
-            'title' => $this->title,
-            'folder' => $this->folder,
-            'version' => $this->version,
-            'show_on_menu' => $this->show_on_menu,
-            'important' => $this->important,
-            'admin_only' => $this->admin_only,
-            'orden' => $this->orden,
-        ];
-        $params = array_map([$this, 'bind_value'], array_values($columns));
-
-        if ($this->exists()) {
-            $assignments = implode(', ', array_map(static fn(string $column): string => $column . ' = ?', array_keys($columns)));
-            $sql = "UPDATE " . $this->table_name . " SET " . $assignments . " WHERE name = ?;";
-            $params[] = $this->bind_value($this->name);
-        } else {
-            $sql = "INSERT INTO " . $this->table_name . " (name, " . implode(', ', array_keys($columns)) . ")"
-                . " VALUES (" . implode(', ', array_fill(0, count($columns) + 1, '?')) . ");";
-            array_unshift($params, $this->bind_value($this->name));
-        }
-
-        return $this->db->exec($sql, NULL, $params);
+        return $this->save_row('name', self::COLUMNS, (bool) $this->exists());
     }
 
     public function delete()

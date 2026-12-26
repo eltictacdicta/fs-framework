@@ -58,7 +58,7 @@ class fs_var extends fs_model
             return FALSE;
         }
 
-        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name) . ";");
+        return $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?;", [$this->bind_value($this->name)]);
     }
 
     public function save()
@@ -70,20 +70,21 @@ class fs_var extends fs_model
 
         if ($this->exists()) {
             $sql = "UPDATE " . $this->table_name . " SET "
-                . $comillas . "varchar" . $comillas . " = " . $this->var2str($this->varchar)
-                . " WHERE name = " . $this->var2str($this->name) . ";";
+                . $comillas . "varchar" . $comillas . " = ?"
+                . " WHERE name = ?;";
+            $params = [$this->bind_value($this->varchar), $this->bind_value($this->name)];
         } else {
             $sql = "INSERT INTO " . $this->table_name . " (name," . $comillas . "varchar" . $comillas . ")
-            VALUES (" . $this->var2str($this->name)
-                . "," . $this->var2str($this->varchar) . ");";
+            VALUES (?, ?);";
+            $params = [$this->bind_value($this->name), $this->bind_value($this->varchar)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     public function delete()
     {
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = " . $this->var2str($this->name) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = ?;", NULL, [$this->bind_value($this->name)]);
     }
 
     /**
@@ -114,7 +115,7 @@ class fs_var extends fs_model
      */
     public function simple_get($name)
     {
-        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($name) . ";");
+        $data = $this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?;", [$this->bind_value($name)]);
         if ($data) {
             return $data[0]['varchar'];
         }
@@ -150,13 +151,10 @@ class fs_var extends fs_model
             return $result;
         }
 
-        $quoted = [];
-        foreach ($names as $name) {
-            $quoted[] = $this->var2str((string) $name);
-        }
-
+        $params = array_map(fn($name) => $this->bind_value((string) $name), array_values($names));
         $data = $this->db->select(
-            "SELECT * FROM " . $this->table_name . " WHERE name IN (" . implode(',', $quoted) . ");"
+            "SELECT * FROM " . $this->table_name . " WHERE name IN (" . implode(',', array_fill(0, count($params), '?')) . ");",
+            $params
         );
 
         if (!$data) {
@@ -215,15 +213,17 @@ class fs_var extends fs_model
             $comillas = '`';
         }
 
-        if ($this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = " . $this->var2str($name) . ";")) {
-            $sql = "UPDATE " . $this->table_name . " SET " . $comillas . "varchar" . $comillas . " = " . $this->var2str($value) .
-                " WHERE name = " . $this->var2str($name) . ";";
+        if ($this->db->select("SELECT * FROM " . $this->table_name . " WHERE name = ?;", [$this->bind_value($name)])) {
+            $sql = "UPDATE " . $this->table_name . " SET " . $comillas . "varchar" . $comillas . " = ?" .
+                " WHERE name = ?;";
+            $params = [$this->bind_value($value), $this->bind_value($name)];
         } else {
             $sql = "INSERT INTO " . $this->table_name . " (name," . $comillas . "varchar" . $comillas . ") VALUES
-            (" . $this->var2str($name) . "," . $this->var2str($value) . ");";
+            (?,?);";
+            $params = [$this->bind_value($name), $this->bind_value($value)];
         }
 
-        return $this->db->exec($sql);
+        return $this->db->exec($sql, NULL, $params);
     }
 
     /**
@@ -257,7 +257,7 @@ class fs_var extends fs_model
      */
     public function simple_delete($name)
     {
-        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = " . $this->var2str($name) . ";");
+        return $this->db->exec("DELETE FROM " . $this->table_name . " WHERE name = ?;", NULL, [$this->bind_value($name)]);
     }
 
     /**

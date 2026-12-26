@@ -22,6 +22,8 @@ class FsVarGetManyTest extends TestCase
     private function makeDb(array $rows): object
     {
         return new class($rows) {
+            use \Tests\Support\RendersBoundSql;
+
             /** @var string[] */
             public array $queries = [];
 
@@ -34,9 +36,9 @@ class FsVarGetManyTest extends TestCase
                 return "'" . addslashes((string) $val) . "'";
             }
 
-            public function select(string $sql): array
+            public function select(string $sql, array $params = []): array
             {
-                $this->queries[] = $sql;
+                $this->queries[] = $this->renderBound($sql, $params);
 
                 return $this->rows;
             }
