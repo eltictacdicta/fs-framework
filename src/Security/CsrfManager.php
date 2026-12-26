@@ -317,7 +317,7 @@ class CsrfManager
             $cache = \FSFramework\Cache\CacheManager::getInstance();
             $usedTokens = $cache->getItem(self::USED_TOKENS_CACHE_KEY, []);
             $tokenIdKey = $tokenId ?? self::DEFAULT_TOKEN_ID;
-            $cacheKey = $tokenIdKey . ':' . md5($token);
+            $cacheKey = $tokenIdKey . ':' . hash('sha256', $token);
 
             if (!is_array($usedTokens)) {
                 $usedTokens = [];
@@ -348,7 +348,7 @@ class CsrfManager
             $cache = \FSFramework\Cache\CacheManager::getInstance();
             $usedTokens = $cache->getItem(self::USED_TOKENS_CACHE_KEY, []);
             $tokenIdKey = $tokenId ?? self::DEFAULT_TOKEN_ID;
-            $cacheKey = $tokenIdKey . ':' . md5($token);
+            $cacheKey = $tokenIdKey . ':' . hash('sha256', $token);
 
             return isset($usedTokens[$cacheKey]);
         } catch (\Throwable $e) {

@@ -94,7 +94,7 @@ class fs_translation extends fs_model
 
     public function exists()
     {
-        $this->id = sha1($this->source . '|' . $this->domain . '|' . $this->locale . '|' . $this->translation_key);
+        $this->id = sha1($this->source . '|' . $this->domain . '|' . $this->locale . '|' . $this->translation_key); // NOSONAR: primary key of stored rows, not a secret; changing it orphans them
 
         return (bool) $this->db->select('SELECT id FROM ' . $this->table_name . ' WHERE id = ' . $this->var2str($this->id) . ';');
     }

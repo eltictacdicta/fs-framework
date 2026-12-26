@@ -116,7 +116,7 @@ foreach ($legacyUsers as $user) {
         continue;
     }
 
-    if ($user->password !== sha1($plainPassword)) {
+    if ($user->password !== sha1($plainPassword)) { // NOSONAR: verify-only legacy migration
         $pending[] = $user->nick;
         continue;
     }

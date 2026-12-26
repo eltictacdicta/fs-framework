@@ -151,7 +151,7 @@ final class InterfaceCatalog
                 $file = $files[$locale][$domain][$key] ?? '';
                 $override = $overrides[$locale][$domain][$key] ?? '';
                 $text = $override !== '' ? $override : $file;
-                $id = sha1($domain . '|' . $key);
+                $id = hash('sha256', $domain . '|' . $key);
                 $rows[$id] = [
                     'clave' => $id,
                     'etiqueta' => (string) $key,

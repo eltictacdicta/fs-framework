@@ -64,7 +64,7 @@ class php_file_cache
      */
     public function get_route($key)
     {
-        return self::$config['cache_path'] . '/' . md5($key) . '.php';
+        return self::$config['cache_path'] . '/' . hash('sha256', $key) . '.php';
     }
 
     /**
