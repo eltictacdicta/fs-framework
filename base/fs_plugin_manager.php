@@ -598,6 +598,13 @@ class fs_plugin_manager
             return false;
         }
 
+        // '', '.' y '..' harían que del_tree() borrara plugins/ o la instalación entera.
+        if (in_array($plugin_name, ['', '.', '..'], true) || strpbrk($plugin_name, "/\\\0") !== false) {
+            $this->core_log->new_error('Nombre de plugin no válido.');
+            $this->auditLog('remove', $plugin_name, ['success' => false, 'reason' => 'invalid_name']);
+            return false;
+        }
+
         if (!is_writable(FS_FOLDER . self::PLUGINS_PATH . $plugin_name)) {
             $this->core_log->new_error(self::ERR_NO_WRITE_PERMS . $plugin_name);
             $this->auditLog('remove', $plugin_name, ['success' => false, 'reason' => 'no_write_permission']);

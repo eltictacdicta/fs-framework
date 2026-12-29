@@ -30,4 +30,17 @@ final class FsPluginManagerSchemaTest extends TestCase
         );
         $this->assertSame('Texto normal', $toText->invoke(null, "Texto normal\n"));
     }
+
+    /** Nombres inexistentes a propósito: si la validación fallara no habría nada que borrar. */
+    public function testRemoveRejectsNamesOutsideThePluginsFolder(): void
+    {
+        $manager = new \fs_plugin_manager();
+        $log = new \fs_core_log();
+
+        foreach (['../no-existe-' . uniqid(), 'no-existe\\x', "no-existe\0x"] as $name) {
+            $log->clean_errors();
+            $this->assertFalse($manager->remove($name));
+            $this->assertSame(['Nombre de plugin no válido.'], $log->get_errors());
+        }
+    }
 }

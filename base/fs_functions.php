@@ -876,6 +876,7 @@ function fs_build_auth_curl_options($ch, string $url, string $token, int $timeou
 
     if (empty(ini_get('open_basedir'))) {
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
+        curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
     }
 
     fs_curl_set_ssl($ch);
@@ -939,7 +940,26 @@ function fs_file_get_contents_auth($url, $token, $timeout = 10)
 }
 
 /**
- * Función alternativa para redirecciones con autenticación.
+ * Token que puede acompañar a una redirección: '' si cambia el host (igual que
+ * hace cURL) y null si el destino no es HTTPS y no debe seguirse.
+ */
+function fs_auth_redirect_token(string $from, string $to, string $token): ?string
+{
+    $origin = parse_url($from);
+    $target = parse_url($to);
+    if (!is_array($target) || strtolower($target['scheme'] ?? '') !== 'https' || empty($target['host'])) {
+        return null;
+    }
+
+    $sameHost = is_array($origin)
+        && strtolower($origin['host'] ?? '') === strtolower($target['host'])
+        && ($origin['port'] ?? 443) === ($target['port'] ?? 443);
+
+    return $sameHost ? $token : '';
+}
+
+/**
+ * Función alternativa para redirecciones con autenticación (máximo 5 saltos).
  * @param resource $ch
  * @param integer $redirects
  * @param string $token
@@ -948,40 +968,34 @@ function fs_file_get_contents_auth($url, $token, $timeout = 10)
  */
 function fs_curl_redirect_exec_auth($ch, &$redirects, $token, $curlopt_header = false)
 {
-    curl_setopt($ch, CURLOPT_HEADER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+    curl_setopt($ch, CURLOPT_HEADER, $curlopt_header);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-
-    // Mantener la autenticación en redirects
     curl_setopt($ch, CURLOPT_HTTPHEADER, fs_github_headers($token));
 
     $data = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
     if ($http_code == 301 || $http_code == 302) {
-        list($header) = explode(FS_HTTP_SEPARATOR, $data, 2);
-        $matches = [];
-        preg_match("/(Location:|URI:)[^(\n)]*/i", $header, $matches);
-        $url = trim(str_replace($matches[1], "", $matches[0]));
-        $url_parsed = parse_url($url);
-        if (isset($url_parsed)) {
+        $url = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        $next_token = fs_auth_redirect_token((string) curl_getinfo($ch, CURLINFO_EFFECTIVE_URL), $url, $token);
+        if ($next_token !== null && $redirects < 5) {
             curl_setopt($ch, CURLOPT_URL, $url);
             $redirects++;
-            return fs_curl_redirect_exec_auth($ch, $redirects, $token, $curlopt_header);
+            return fs_curl_redirect_exec_auth($ch, $redirects, $next_token, $curlopt_header);
         }
     }
 
-    if ($curlopt_header) {
-        curl_close($ch);
-        return $data;
-    }
-
-    list(, $body) = explode(FS_HTTP_SEPARATOR, $data, 2);
     curl_close($ch);
-    return $body;
+    return $http_code == 200 ? $data : 'ERROR';
 }
 
 function fs_github_headers($token)
 {
+    if ($token === '') {
+        return [FS_GITHUB_ACCEPT_HEADER];
+    }
+
     return [
         FS_GITHUB_ACCEPT_HEADER,
         FS_GITHUB_AUTH_HEADER_PREFIX . $token,

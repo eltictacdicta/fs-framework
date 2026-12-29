@@ -278,4 +278,26 @@ class FsFunctionsTest extends TestCase
             unlink($tmpFile);
         }
     }
+
+    // =====================================================================
+    // Redirecciones autenticadas (token de GitHub)
+    // =====================================================================
+
+    public function testAuthRedirectKeepsTokenOnlyOnTheSameHost(): void
+    {
+        $from = 'https://api.github.com/repos/a/b/zipball';
+
+        $this->assertSame('tok', fs_auth_redirect_token($from, 'https://API.github.com:443/otra', 'tok'));
+        $this->assertSame('', fs_auth_redirect_token($from, 'https://codeload.github.com/a/b', 'tok'));
+        $this->assertSame('', fs_auth_redirect_token($from, 'https://api.github.com.evil.test/', 'tok'));
+        $this->assertSame('', fs_auth_redirect_token($from, 'https://api.github.com:8443/', 'tok'));
+        $this->assertStringNotContainsString('Authorization', implode("\n", fs_github_headers('')));
+    }
+
+    public function testAuthRedirectRefusesNonHttpsTargets(): void
+    {
+        foreach (['http://api.github.com/', 'file:///etc/passwd', '', '/relativa'] as $target) {
+            $this->assertNull(fs_auth_redirect_token('https://api.github.com/', $target, 'tok'));
+        }
+    }
 }

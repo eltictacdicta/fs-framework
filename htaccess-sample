@@ -34,7 +34,7 @@ ServerSignature Off
 # =============================================================================
 # PROTECT SENSITIVE FILES
 # =============================================================================
-<FilesMatch "^(config\.php|\.env|composer\.(json|lock)|phpunit\.xml|\.gitignore|\.htaccess)$">
+<FilesMatch "^(config\.php|\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|\.gitignore|\.htaccess)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>

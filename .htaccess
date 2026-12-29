@@ -44,7 +44,7 @@
 # PROTECT SENSITIVE FILES (CRITICAL)
 # =============================================================================
 # Protect configuration and metadata files
-<FilesMatch "^(config\.php|config2\.php|\.env|composer\.(json|lock)|package\.json|phpunit\.xml|phpstan\.neon|rector\.php|\.gitignore|VERSION|VERSION-FS2017|VERSION-FS2025|fsframework\.ini|facturascripts\.ini|Makefile|build\.sh|tailwind\.config\.js)$">
+<FilesMatch "^(config\.php|config2\.php|\.env|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|phpstan\.neon|rector\.php|\.gitignore|VERSION|VERSION-FS2017|VERSION-FS2025|fsframework\.ini|facturascripts\.ini|Makefile|build\.sh|tailwind\.config\.js)$">
     <IfModule mod_authz_core.c>
         Require all denied
     </IfModule>
@@ -149,6 +149,9 @@
     # sibling path is in use and the old FS_FOLDER/backups/ is empty.
     RewriteRule ^backups(/.*)?$ - [F,L]
     
+    # Block archives left in the web root
+    RewriteRule ^[^/]+\.(zip|tar|tgz|gz)$ - [F,L,NC]
+
     # Block controller directory
     RewriteRule ^controller(/.*)?$ - [F,L]
     

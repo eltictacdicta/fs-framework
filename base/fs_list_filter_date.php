@@ -87,7 +87,7 @@ class fs_list_filter_date extends fs_list_filter
             . '<span class="input-group-addon">'
             . '<span class="glyphicon glyphicon-calendar"></span>'
             . '</span>'
-            . '<input type="date" name="' . $this->name() . '" value="' . self::date_to_iso($this->value) . '" class="form-control" placeholder="'
+            . '<input type="date" name="' . $this->name() . '" value="' . htmlspecialchars((string) self::date_to_iso($this->value), ENT_QUOTES, 'UTF-8') . '" class="form-control" placeholder="'
             . $this->label . '" autocomplete="off" onchange="this.form.submit()">'
             . '</div>'
             . '</div>';

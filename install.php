@@ -75,6 +75,11 @@ function guarda_config(&$errors, $nombre_archivo = 'config.php')
 {
     $archivo = fopen(__DIR__ . '/' . $nombre_archivo, "w");
     if ($archivo) {
+        // Contiene credenciales y FS_SECRET_KEY: se restringe antes de escribirlos.
+        // Hay sistemas de archivos sin permisos Unix: se avisa en el log y se continúa.
+        if (!@chmod(__DIR__ . '/' . $nombre_archivo, 0640)) {
+            error_log('install.php: no se pudieron restringir los permisos de ' . $nombre_archivo . '; aplica 0640 a mano.');
+        }
         fwrite($archivo, "<?php\n");
         fwrite($archivo, "/**\n");
         fwrite($archivo, " * Configuración de FSFramework\n");
@@ -689,11 +694,15 @@ $system_info_attr = htmlspecialchars($system_info, ENT_QUOTES | ENT_SUBSTITUTE, 
                                                 <h3>
                                                     <i class="fa fa-linux" aria-hidden="true"></i> Linux
                                                 </h3>
-                                                <pre>sudo chmod -R o+w <?php echo dirname(__FILE__); ?></pre>
+                                                <?php
+                                                $web_user = function_exists('posix_geteuid') ? (posix_getpwuid(posix_geteuid())['name'] ?? 'www-data') : 'www-data';
+                                                $web_dir = escapeshellarg(__DIR__);
+                                                ?>
+                                                <pre><?php echo htmlspecialchars("sudo chown -R $web_user $web_dir\nsudo chmod -R u+rwX,o-w $web_dir", ENT_QUOTES, 'UTF-8'); ?></pre>
                                                 <p class="help-block">
-                                                    Este comando soluciona el problema en el 95% de los casos, pero
-                                                    puedes optar por una solución más restrictiva, simplemente es necesario
-                                                    que Apache (o PHP) pueda leer y escribir en la carpeta.
+                                                    La carpeta pasa a ser del usuario con el que se ejecuta PHP, el único
+                                                    que necesita escribir en ella. No des permisos de escritura a todos los
+                                                    usuarios: la carpeta contiene código PHP y credenciales.
                                                 </p>
                                                 <h3>
                                                     <i class="fa fa-lock" aria-hidden="true"></i> Fedora / CentOS / Red Hat

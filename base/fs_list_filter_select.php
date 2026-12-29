@@ -64,7 +64,11 @@ class fs_list_filter_select extends fs_list_filter
             . '<option value="">-----</option>';
 
         foreach ($this->values as $key => $value) {
-            if ($key === $this->value) {
+            $selected = $key === $this->value;
+            // Sin doble escape: los modelos pueden devolver valores ya pasados por no_html().
+            $key = htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8', false);
+            $value = htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
+            if ($selected) {
                 $html .= '<option value="' . $key . '" selected="">' . $value . '</option>';
             } else {
                 $html .= '<option value="' . $key . '">' . $value . '</option>';

@@ -213,6 +213,36 @@ final class NginxDenyRulesTest extends TestCase
         $this->assertStringContainsString('location ~ ^/plugins/system_updater/', $config);
     }
 
+    #[Test]
+    public function testInstallerAndProjectMetadataAreDeniedButUpdaterIsNot(): void
+    {
+        $denied = array_filter(
+            self::parseLocations($this->config()),
+            static fn(array $location): bool => $location['action'] === 'return 404;'
+        );
+        $isDenied = static function (string $uri) use ($denied): bool {
+            foreach ($denied as $location) {
+                $matches = $location['modifier'] === '='
+                    ? $location['path'] === $uri
+                    : preg_match('#' . $location['path'] . '#' . ($location['modifier'] === '~*' ? 'i' : ''), $uri) === 1;
+                if ($matches) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        foreach (['/install.php', '/composer.json', '/composer.lock', '/package-lock.json', '/VERSION', '/dump.sql', '/site.ZIP'] as $uri) {
+            $this->assertTrue($isDenied($uri), $uri . ' must be denied.');
+        }
+
+        // The browser opens updater.php to finish core updates; apk/ serves downloads.
+        foreach (['/updater.php', '/index.php', '/apk/app.zip', '/view/js/jquery.min.js'] as $uri) {
+            $this->assertFalse($isDenied($uri), $uri . ' must stay reachable.');
+        }
+    }
+
     private function config(): string
     {
         $path = FS_FOLDER . '/nginx-sample.conf';
