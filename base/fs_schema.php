@@ -145,6 +145,7 @@ class fs_schema
      */
     public static function createTable($tableName, $xml)
     {
+        self::requireIdentifier((string) $tableName);
         $isMySQL = self::isMySQL();
         $columns = self::collectColumns($xml, $isMySQL);
         $constraints = self::collectConstraints($xml, $isMySQL);
@@ -164,6 +165,16 @@ class fs_schema
             }
             throw $e;
         }
+    }
+
+    /** Los nombres de tabla y columna del XML se interpolan en el DDL. */
+    private static function requireIdentifier(string $identifier): string
+    {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_$]{0,63}$/D', $identifier)) {
+            throw new \InvalidArgumentException('Invalid SQL identifier: ' . $identifier);
+        }
+
+        return $identifier;
     }
 
     private static function collectColumns($xml, $isMySQL)
@@ -348,7 +359,7 @@ class fs_schema
      */
     private static function parseColumn($col, $isMySQL)
     {
-        $name = (string) $col->nombre;
+        $name = self::requireIdentifier((string) $col->nombre);
         $type = (string) $col->tipo;
         $nullable = !isset($col->nulo) || strtoupper((string) $col->nulo) !== 'NO';
         $default = isset($col->defecto) ? (string) $col->defecto : null;

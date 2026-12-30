@@ -157,7 +157,9 @@ class fs_settings
         }
 
         $mimeType = mime_content_type($uploadedFile['tmp_name']);
-        if (!self::isValidSystemLogoType($extension, (string) $mimeType)) {
+        $image = @getimagesize($uploadedFile['tmp_name']);
+        if (!self::isValidSystemLogoType($extension, (string) $mimeType)
+            || !in_array($image[2] ?? null, [IMAGETYPE_PNG, IMAGETYPE_JPEG], true)) {
             return ['success' => false, 'error' => 'Tipo de archivo no permitido'];
         }
 

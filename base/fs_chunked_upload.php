@@ -206,8 +206,12 @@ class fs_chunked_upload
      */
     private function receive_chunk($identifier, $filename, $chunk_number, $total_chunks, $total_size, $custom_filename)
     {
-        // Validar extensión
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        // Validar extensión del nombre con el que se guardará el archivo
+        $final_filename = basename($custom_filename ?: $filename);
+        if (in_array($final_filename, ['', '.', '..'], true)) {
+            return $this->error_response('Nombre de archivo no válido');
+        }
+        $ext = strtolower(pathinfo($final_filename, PATHINFO_EXTENSION));
         if (!empty($this->allowed_extensions) && !in_array($ext, $this->allowed_extensions)) {
             return $this->error_response('Tipo de archivo no permitido: ' . $ext);
         }
@@ -240,9 +244,6 @@ class fs_chunked_upload
         // Verificar si todos los chunks están completos
         if ($this->all_chunks_received($identifier, $total_chunks)) {
             // Combinar chunks
-            $final_filename = $custom_filename ?: $filename;
-            // Asegurarnos de que final_path esté dentro de upload_dir
-            $final_filename = basename($final_filename);
             $final_path = $this->upload_dir . $final_filename;
 
             if ($this->combine_chunks($identifier, $total_chunks, $final_path)) {

@@ -145,7 +145,7 @@ class fs_list_decoration
         $extra = '';
         if (isset($this->urls[$tab_name])) {
             $col_name = $this->urls[$tab_name]['col_name'];
-            $extra .= ' clickableRow" href="' . $this->urls[$tab_name]['base_url'] . $row[$col_name] . '"';
+            $extra .= ' clickableRow" href="' . $this->link($this->urls[$tab_name]['base_url'], $row[$col_name]) . '"';
         }
 
         if (!isset($this->options[$tab_name])) {
@@ -165,7 +165,7 @@ class fs_list_decoration
     /**
      * 
      * @param string $col_name
-     * @param string $col_config
+     * @param array  $col_config
      * @param array  $row
      * @param array  $css_class
      *
@@ -197,7 +197,7 @@ class fs_list_decoration
                 break;
 
             default:
-                $final_value = $value;
+                $final_value = $this->escape($value);
         }
 
         if (!empty($col_config['class'])) {
@@ -211,11 +211,22 @@ class fs_list_decoration
         }
 
         if (!empty($col_config['base_url'])) {
-            $final_value = '<a href="' . $col_config['base_url'] . $value . '" class="cancel_clickable">'
+            $final_value = '<a href="' . $this->link($col_config['base_url'], $value) . '" class="cancel_clickable">'
                 . $final_value . '</a>';
         }
 
-        return '<td class="' . implode(' ', $css_class) . '">' . $final_value . '</td>';
+        return '<td class="' . $this->escape(implode(' ', $css_class)) . '">' . $final_value . '</td>';
+    }
+
+    /** Sin doble escape: los modelos guardan texto ya pasado por no_html(). */
+    private function escape($value)
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
+    }
+
+    private function link($base_url, $value)
+    {
+        return $this->escape($base_url) . rawurlencode(htmlspecialchars_decode((string) $value, ENT_QUOTES));
     }
 
     /**

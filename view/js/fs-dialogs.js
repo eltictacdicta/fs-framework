@@ -8,8 +8,8 @@
  * Security:
  * - CSP-safe: no script evaluation, no inline event handlers (addEventListener only)
  * - title, message and button labels are rendered as HTML, matching the trust
- *   model of the bootbox dialogs this shim replaces (callers pass trusted
- *   markup, same as with bootbox). No sanitization is applied.
+ *   model of the bootbox dialogs this shim replaces. As defence in depth, scripts,
+ *   event handlers and script URLs are stripped in an inert document first.
  *
  * @author Javier Trujillo <mistertekcom@gmail.com>
  * @license LGPL-3.0
@@ -36,6 +36,39 @@
         'background: transparent; overflow: auto; max-width: calc(100% - 16px); } ' +
         'dialog.modal-dialog:focus { outline: none; } ' +
         'dialog.modal-dialog::backdrop { background: rgba(0, 0, 0, 0.5); }';
+
+    // Keep both lists in step with sanitizeHtml() in ajax-loader.js.
+    var UNSAFE_TAGS = 'script, object, embed, applet, iframe, base, meta, math, noscript, ' +
+        'animate, set, animateMotion, animateTransform, ' +
+        'svg style, svg foreignObject, svg title, svg desc';
+    var URL_ATTRIBUTES = ['href', 'src', 'xlink:href', 'action', 'formaction'];
+
+    /** Parse markup without running it and drop everything that could execute. */
+    function parseSafe(html) {
+        var body = new DOMParser().parseFromString('<body>' + html, 'text/html').body;
+        Array.from(body.querySelectorAll(UNSAFE_TAGS)).forEach(function(element) {
+            element.remove();
+        });
+        Array.from(body.querySelectorAll('*')).forEach(function(element) {
+            Array.from(element.attributes).forEach(function(attribute) {
+                var name = attribute.name.toLowerCase();
+                // Browsers ignore whitespace and control characters in the scheme.
+                var value = attribute.value.replace(/[\u0000-\u0020]/g, '');
+                if (name.indexOf('on') === 0 || name === 'srcdoc' ||
+                    (URL_ATTRIBUTES.indexOf(name) !== -1 && /^(javascript:|vbscript:|data:text\/html)/i.test(value))) {
+                    element.removeAttribute(attribute.name);
+                }
+            });
+        });
+        return body;
+    }
+
+    function setHtml(target, html) {
+        var body = parseSafe(html);
+        while (body.firstChild) {
+            target.appendChild(body.firstChild);
+        }
+    }
 
     function injectStyles() {
         if (stylesInjected) {
@@ -213,7 +246,7 @@
                 var title = document.createElement('h5');
                 title.className = 'modal-title';
                 title.id = 'fs-dialog-title-' + (++dialogSequence);
-                title.innerHTML = options.title;
+                setHtml(title, options.title);
                 header.appendChild(title);
 
                 content.appendChild(header);
@@ -226,7 +259,7 @@
             if (dialogType === 'prompt') {
                 if (options.message) {
                     var promptMessage = document.createElement('div');
-                    promptMessage.innerHTML = options.message;
+                    setHtml(promptMessage, options.message);
                     body.appendChild(promptMessage);
                 }
                 input = document.createElement('input');
@@ -247,7 +280,7 @@
             } else if (options.message) {
                 var message = document.createElement('div');
                 message.className = 'bootbox-body';
-                message.innerHTML = options.message;
+                setHtml(message, options.message);
                 body.appendChild(message);
             }
 
@@ -261,7 +294,7 @@
                 var cancelButton = document.createElement('button');
                 cancelButton.type = 'button';
                 cancelButton.className = buttonClassName('cancel', 'btn-default', options);
-                cancelButton.innerHTML = buttonLabel('cancel', labels.CANCEL, options);
+                setHtml(cancelButton, buttonLabel('cancel', labels.CANCEL, options));
                 cancelButton.addEventListener('click', cancel);
                 footer.appendChild(cancelButton);
             }
@@ -269,7 +302,7 @@
             var confirmButton = document.createElement('button');
             confirmButton.type = 'button';
             confirmButton.className = buttonClassName('confirm', 'btn-primary', options);
-            confirmButton.innerHTML = buttonLabel('confirm', dialogType === 'alert' ? labels.OK : labels.CONFIRM, options);
+            setHtml(confirmButton, buttonLabel('confirm', dialogType === 'alert' ? labels.OK : labels.CONFIRM, options));
             confirmButton.addEventListener('click', accept);
             footer.appendChild(confirmButton);
 
@@ -297,9 +330,7 @@
         return new Promise(function(resolve) {
             var text = '';
             if (options.message || options.title) {
-                var scratch = document.createElement('div');
-                scratch.innerHTML = options.message || options.title || '';
-                text = scratch.textContent || '';
+                text = parseSafe(options.message || options.title || '').textContent || '';
             }
 
             var result;

@@ -300,4 +300,31 @@ class FsFunctionsTest extends TestCase
             $this->assertNull(fs_auth_redirect_token('https://api.github.com/', $target, 'tok'));
         }
     }
+
+    public function testPluginListIgnoresNamesThatLeaveThePluginsFolder(): void
+    {
+        $root = sys_get_temp_dir() . '/fs_config2_' . bin2hex(random_bytes(4));
+        mkdir($root . '/plugins/bueno', 0755, true);
+        mkdir($root . '/tmp');
+        file_put_contents($root . '/functions.php', '<?php echo "FUERA";');
+        file_put_contents($root . '/tmp/enabled_plugins.list', 'bueno,..,,.,../plugins/bueno,bueno/../bueno');
+
+        try {
+            $code = 'chdir(' . var_export($root, true) . ');'
+                . 'define("FS_FOLDER", ' . var_export($root, true) . '); define("FS_TMP_NAME", ""); define("FS_MYDOCS", "");'
+                . 'include ' . var_export(FS_FOLDER . '/base/config2.php', true) . ';'
+                . 'echo "|", json_encode($GLOBALS["plugins"]);';
+            $output = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' -d display_errors=0 -r ' . escapeshellarg($code) . ' 2>/dev/null');
+
+            $this->assertStringEndsWith('|["bueno"]', $output);
+            $this->assertStringNotContainsString('FUERA', $output);
+        } finally {
+            unlink($root . '/tmp/enabled_plugins.list');
+            unlink($root . '/functions.php');
+            rmdir($root . '/plugins/bueno');
+            rmdir($root . '/plugins');
+            rmdir($root . '/tmp');
+            rmdir($root);
+        }
+    }
 }

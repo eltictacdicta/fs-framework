@@ -49,6 +49,21 @@
 - Disabled response: HTTP 404 JSON without stack trace
 - Middleware chain: Auth → RateLimit → CORS (plugin-owned)
 
+### PHP Settings in Production
+
+The `php_flag` block in `.htaccess` only applies to `mod_php`. With PHP-FPM or
+LSAPI set these in `php.ini` (in an FPM pool file the syntax is
+`php_admin_flag[display_errors] = off`):
+
+```ini
+display_errors = Off
+log_errors = On
+expose_php = Off
+allow_url_include = Off
+```
+
+`config.php` must be readable only by the PHP user and its group (`0640`).
+
 ### Legacy Passwords
 
 - Core: `PasswordHasherService::verifyLegacyHash` verifies SHA1 (plain, salted, lowercased) and MD5, and migrates the hash to Argon2id on successful login; no plugin required

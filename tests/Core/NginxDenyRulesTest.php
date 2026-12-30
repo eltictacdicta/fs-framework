@@ -54,6 +54,8 @@ final class NginxDenyRulesTest extends TestCase
         'dev-tools',
         'managed_context',
         'test_suite_analysis',
+        'config',
+        'translations',
     ];
 
     /** Prefix denies that must survive the change untouched. */
@@ -160,7 +162,7 @@ final class NginxDenyRulesTest extends TestCase
         $this->assertSame(
             $expected,
             $denied,
-            'The `^~` deny set must be exactly the pre-existing directories plus the eight '
+            'The `^~` deny set must be exactly the pre-existing directories plus the '
             . 'non-runtime ones: an unlisted denial can take a runtime asset down with it.'
         );
     }

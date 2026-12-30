@@ -297,7 +297,7 @@ function fs_find_modern_controller_in_plugin(string $plugin, string $pageName): 
 }
 
 /**
- * Función alternativa para cuando el followlocation falla.
+ * Función alternativa para cuando el followlocation falla (máximo 5 saltos).
  * @param resource $ch
  * @param integer $redirects
  * @param boolean $curlopt_header
@@ -305,32 +305,23 @@ function fs_find_modern_controller_in_plugin(string $plugin, string $pageName): 
  */
 function fs_curl_redirect_exec($ch, &$redirects, $curlopt_header = false)
 {
-    curl_setopt($ch, CURLOPT_HEADER, true);
+    curl_setopt($ch, CURLOPT_FOLLOWLOCATION, false);
+    curl_setopt($ch, CURLOPT_HEADER, $curlopt_header);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
     $data = curl_exec($ch);
     $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
     if ($http_code == 301 || $http_code == 302) {
-        list($header) = explode(FS_HTTP_SEPARATOR, $data, 2);
-        $matches = [];
-        preg_match("/(Location:|URI:)[^(\n)]*/i", $header, $matches);
-        $url = trim(str_replace($matches[1], "", $matches[0]));
-        $url_parsed = parse_url($url);
-        if (isset($url_parsed)) {
+        $url = (string) curl_getinfo($ch, CURLINFO_REDIRECT_URL);
+        if ($redirects < 5 && preg_match('~^https?://~i', $url)) {
             curl_setopt($ch, CURLOPT_URL, $url);
             $redirects++;
             return fs_curl_redirect_exec($ch, $redirects, $curlopt_header);
         }
     }
 
-    if ($curlopt_header) {
-        curl_close($ch);
-        return $data;
-    }
-
-    list(, $body) = explode(FS_HTTP_SEPARATOR, $data, 2);
     curl_close($ch);
-    return $body;
+    return $http_code == 200 ? $data : 'ERROR';
 }
 
 /**
@@ -627,9 +618,12 @@ function fs_build_curl_options($ch, string $url, int $timeout): void
     curl_setopt($ch, CURLOPT_TIMEOUT, $timeout);
     curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/56.0.2924.87 Safari/537.36');
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, 1);
+    curl_setopt($ch, CURLOPT_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
+    curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTP | CURLPROTO_HTTPS);
 
     if (empty(ini_get('open_basedir'))) {
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
+        curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
     }
 
     fs_curl_set_ssl($ch);
@@ -876,6 +870,7 @@ function fs_build_auth_curl_options($ch, string $url, string $token, int $timeou
 
     if (empty(ini_get('open_basedir'))) {
         curl_setopt($ch, CURLOPT_FOLLOWLOCATION, 1);
+        curl_setopt($ch, CURLOPT_MAXREDIRS, 5);
         curl_setopt($ch, CURLOPT_REDIR_PROTOCOLS, CURLPROTO_HTTPS);
     }
 

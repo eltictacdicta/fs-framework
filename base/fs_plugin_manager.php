@@ -882,7 +882,7 @@ class fs_plugin_manager
             return;
         }
 
-        $plugin['error_msg'] = 'Requiere FacturaScripts ' . $plugin['min_version'] . '. Versión soportada insuficiente.';
+        $plugin['error_msg'] = 'Requiere FacturaScripts ' . htmlspecialchars((string) $plugin['min_version'], ENT_QUOTES, 'UTF-8') . '. Versión soportada insuficiente.';
     }
 
     private function applyFs2017PluginCompatibility(array &$plugin)
@@ -912,7 +912,7 @@ class fs_plugin_manager
             return;
         }
 
-        $plugin['error_msg'] = 'Requiere FacturaScripts ' . $plugin['min_version'] . '. Versión soportada insuficiente.';
+        $plugin['error_msg'] = 'Requiere FacturaScripts ' . htmlspecialchars((string) $plugin['min_version'], ENT_QUOTES, 'UTF-8') . '. Versión soportada insuficiente.';
     }
 
     private function applyPluginCompatibility(array &$plugin, $isFsFrameworkIni)
@@ -922,10 +922,10 @@ class fs_plugin_manager
             if ($compatible && !empty($plugin['max_version'])) {
                 $compatible = version_compare($this->version, (string) $plugin['max_version'], '<=');
                 if (!$compatible) {
-                    $plugin['error_msg'] = 'Compatible hasta FSFramework ' . $plugin['max_version'];
+                    $plugin['error_msg'] = 'Compatible hasta FSFramework ' . htmlspecialchars((string) $plugin['max_version'], ENT_QUOTES, 'UTF-8');
                 }
             } elseif (!$compatible) {
-                $plugin['error_msg'] = 'Requiere FSFramework ' . $plugin['min_version'];
+                $plugin['error_msg'] = 'Requiere FSFramework ' . htmlspecialchars((string) $plugin['min_version'], ENT_QUOTES, 'UTF-8');
             }
 
             $plugin['compatible'] = $compatible;

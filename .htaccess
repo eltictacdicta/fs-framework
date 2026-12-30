@@ -21,9 +21,6 @@
     # Prevent MIME type sniffing
     Header always set X-Content-Type-Options "nosniff"
     
-    # XSS Protection (legacy browsers)
-    Header always set X-XSS-Protection "1; mode=block"
-    
     # Referrer Policy
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
     

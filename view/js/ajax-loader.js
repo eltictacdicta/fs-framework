@@ -203,6 +203,17 @@
         },
 
         /**
+         * Parse HTML in an inert document: unlike $('<div>').html(), nothing
+         * runs or loads while it is being inspected.
+         * @param {string} html
+         * @returns {jQuery} - Detached container with the parsed content
+         */
+        parseInert: function(html) {
+            // jQuery's html() keeps loose <tr>/<td> fragments, which DOMParser drops.
+            return $(document.implementation.createHTMLDocument('').createElement('div')).html(html);
+        },
+
+        /**
          * Sanitize HTML content to prevent XSS
          * @param {string} html - HTML content to sanitize
          * @param {Object} options - Sanitization options
@@ -218,7 +229,7 @@
             var allowForms = options.allowForms === true;
             
             try {
-                var $temp = $('<div>').html(html);
+                var $temp = this.parseInert(html);
                 
                 // Remove dangerous tags unless explicitly allowed
                 if (!allowScripts) {
@@ -226,7 +237,9 @@
                 }
                 
                 // Remove other dangerous tags
-                var tagsToRemove = ['object', 'embed', 'applet', 'iframe'];
+                var tagsToRemove = ['object', 'embed', 'applet', 'iframe', 'base', 'meta', 'math', 'noscript',
+                    'animate', 'set', 'animateMotion', 'animateTransform',
+                    'svg style', 'svg foreignObject', 'svg title', 'svg desc'];
                 if (!allowForms) {
                     tagsToRemove.push('form');
                 }
@@ -247,9 +260,10 @@
                         if (attrName.indexOf('on') === 0) {
                             attrsToRemove.push(attrs[i].name);
                         }
-                        // Remove javascript: in href/src
-                        if ((attrName === 'href' || attrName === 'src') && 
-                            /^javascript:/i.test(attrs[i].value)) {
+                        // Remove script URLs (browsers ignore whitespace and control characters)
+                        if (attrName === 'srcdoc' ||
+                            (['href', 'src', 'xlink:href', 'action', 'formaction'].indexOf(attrName) !== -1 &&
+                            /^(javascript:|vbscript:|data:text\/html)/i.test(attrs[i].value.replace(/[\u0000-\u0020]/g, '')))) {
                             attrsToRemove.push(attrs[i].name);
                         }
                     }
@@ -398,7 +412,7 @@
          */
         extractMainContent: function(html) {
             try {
-                var $temp = $('<div>').html(html);
+                var $temp = this.parseInert(html);
                 
                 // Try different selectors to find the main content
                 var selectors = [

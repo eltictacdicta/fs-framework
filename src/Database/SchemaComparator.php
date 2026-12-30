@@ -592,8 +592,8 @@ final class SchemaComparator
         $sql = "SELECT character_set_name AS charset_name, collation_name AS collation_name, column_type AS column_type"
             . " FROM information_schema.columns"
             . " WHERE table_schema = DATABASE()"
-            . " AND table_name = '" . addslashes($tableName) . "'"
-            . " AND column_name = '" . addslashes($columnName) . "'"
+            . " AND table_name = '" . $this->requireIdentifier($tableName, 'table') . "'"
+            . " AND column_name = '" . $this->requireIdentifier($columnName, 'column') . "'"
             . " LIMIT 1;";
 
         $rows = $this->db->select($sql);

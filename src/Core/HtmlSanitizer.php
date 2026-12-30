@@ -128,7 +128,7 @@ class HtmlSanitizer
         $title = htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8');
         $cssBlock = '';
         if (!empty($customCss)) {
-            $cssBlock = "\n    <style>\n" . $customCss . "\n    </style>";
+            $cssBlock = "\n    <style>\n" . preg_replace('~</(?=style)~i', '<\\/', $customCss) . "\n    </style>";
         }
 
         return '<!DOCTYPE html>

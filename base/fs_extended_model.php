@@ -97,6 +97,10 @@ abstract class fs_extended_model extends fs_model
     public function get($code, $col_name = '')
     {
         $column = empty($col_name) ? $this->primary_column() : $col_name;
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_$]*$/D', (string) $column)) {
+            return false;
+        }
+
         $sql = "SELECT * FROM " . $this->table_name() . " WHERE " . $column . " = " . $this->var2str($code);
         $data = $this->db->select($sql);
         if (empty($data)) {

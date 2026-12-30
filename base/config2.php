@@ -130,6 +130,10 @@ if (file_exists(FS_FOLDER . '/tmp/' . FS_TMP_NAME . 'enabled_plugins.list')) {
     if (!empty($list)) {
         foreach ($list as $f) {
             $f = trim($f);
+            // El nombre acaba en require_once: nada vacío, oculto ni con rutas ('..', '/').
+            if ($f === '' || $f[0] === '.' || strpbrk($f, '/\\') !== false) {
+                continue;
+            }
             if (file_exists('plugins/' . $f)) {
                 $GLOBALS['plugins'][] = $f;
             }

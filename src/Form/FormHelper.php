@@ -232,9 +232,9 @@ class FormHelper
         $html = '';
 
         // Abrir form tag
-        $action = $options['action'] ?? '';
-        $method = $options['method'] ?? 'post';
-        $class = $options['class'] ?? 'form';
+        $action = self::escape($options['action'] ?? '');
+        $method = self::escape($options['method'] ?? 'post');
+        $class = self::escape($options['class'] ?? 'form');
         
         $html .= "<form action=\"{$action}\" method=\"{$method}\" class=\"{$class}\">\n";
 
@@ -248,6 +248,11 @@ class FormHelper
         return $html;
     }
 
+    private static function escape($value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
     /**
      * Renderiza un campo individual.
      */
@@ -259,6 +264,11 @@ class FormHelper
         $label = $fieldView->vars['label'] ?? ucfirst($fieldView->vars['name']);
         $type = $fieldView->vars['block_prefixes'][1] ?? 'text';
         $errors = $fieldView->vars['errors'] ?? [];
+
+        $name = self::escape($name);
+        $id = self::escape($id);
+        $value = is_bool($value) ? $value : self::escape($value);
+        $label = $label === false ? false : self::escape($label);
 
         $html = "<div class=\"form-group\">\n";
 
@@ -304,7 +314,7 @@ class FormHelper
 
         // Errors
         foreach ($errors as $error) {
-            $html .= "<div class=\"invalid-feedback\">{$error->getMessage()}</div>\n";
+            $html .= "<div class=\"invalid-feedback\">" . self::escape($error->getMessage()) . "</div>\n";
         }
 
         $html .= "</div>\n";
